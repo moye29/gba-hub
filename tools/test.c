@@ -1,6 +1,30 @@
 #include <assert.h>
 #include "../source/storage.h"
+#include "../source/pico.h"
+static void pico_test(void){
+    const char *j="{\"fileAssociations\":{\"nes\":{\"appPath\":\"unrelated\"},\"gba\":{\"appPath\":\"/_gba/GBARunner3.nds\"}},\"dark\":false,\"name\":\"测试\\\".gba\"}";
+    assert(!mkdir("fat:",0700)&&!mkdir("fat:/_pico",0700)&&!mkdir("fat:/_nds",0700)&&!mkdir("fat:/_gba",0700));
+    assert(savefile(PICO_CFG,j,strlen(j))&&read_route()==0);
+    assert(!set_route(1));
+    unsigned char bin[1024]={0};
+    bin[33]=2;bin[44]=128;bin[49]=3;bin[60]=128;
+    for(int i=0;i<3;i++){
+        char file[96];sprintf(file,"fat:%s",routes[i]);
+        assert(savefile(file,bin,sizeof bin)&&present(i));
+    }
+    assert(set_route(1)&&read_route()==1&&set_route(2)&&set_route(0));
+    assert(same(PICO_CFG,j,strlen(j))&&same(PICO_CFG ".hub-bak",j,strlen(j)));
+    assert(savefile(PICO_CFG,"{}",2)&&!set_route(1)&&same(PICO_CFG,"{}",2));
+    strcpy(launcher,"{\"fileAssociations\":{\"gba\":{\"appPath\":\"fat:/_gba/GBARunner3.nds\"}}}");
+    assert(route()==0);
+    strcpy(launcher,"{\"fileAssociations\":{\"gba\":{\"appPath\":\"/a\",\"appPath\":\"/_gba/GBARunner3.nds\"}}}");
+    assert(route()<0);
+    strcpy(launcher,"{\"fileAssociations\":{\"gba\":{\"appPath\":\"/custom.nds\"}}}");
+    assert(route()<0);
+    puts("Pico: missing, 3->2 ARM9->2 ARM7->3, backup, stale edits, unknown and duplicate checks passed");
+}
 int main(void){
+    pico_test();
     const char *j="{\"runSettings\":{\"enableJit\":true,\"skipBiosIntro\":false},\"displaySettings\":{\"gbaScreen\":\"top\",\"gbaColorCorrection\":\"Oxy001\",\"maskWidth\":240,\"borderImage\":\"default\"}}";
     const char *i="[emulation]\r\nuseBottomScreen=false\r\nframe=false\r\ngbaColors=true\r\nskipIntro=true\r\n";
     for(int t=0;t<2;t++){
@@ -25,3 +49,4 @@ int main(void){
     assert(!savefile("cfg",j,strlen(j))&&same("cfg",i,strlen(i)));
     puts("Config round trips, original backup and interrupted write checks passed");
 }
+

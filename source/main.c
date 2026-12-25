@@ -7,7 +7,7 @@
 #include <errno.h>
 #include "frames.h"
 
-#include "storage.h"
+#include "pico.h"
 static const char *names[]={"Pearl","Snow","Ivory","Silver","Ink"};
 static void preview(int n){
     const unsigned char *b=frames[n];
@@ -17,6 +17,33 @@ static void preview(int n){
     }
 }
 
+static void pico_menu(void){
+    int active=read_route(),sel=active>=0?active:0,confirm=0;
+    const char *msg="A twice to apply";
+    for(;;){
+        consoleClear();
+        printf("\n GBA HUB   /   PICO DEFAULT\n\n fat:/_pico/settings.json\n\n");
+        printf(" Current: %s\n\n",active<0?"Unsupported":route_names[active]);
+        for(int j=0;j<3;j++)printf(" %c %-14s %s\n",sel==j?'>':' ',route_names[j],present(j)?"found":"missing");
+        printf("\n Changes .gba association\n only. Restart Pico after.\n\n %s\n\n B %s\n",msg,confirm?"Cancel":"Back");
+        unsigned k;
+        do{swiWaitForVBlank();scanKeys();k=keysDown();}while(!k);
+        if(confirm){
+            confirm=0;
+            if((k&KEY_A)&&!(k&KEY_B)){
+                msg=set_route(sel)?"Saved and verified":"Blocked - check files";
+                active=read_route();
+            }else msg="Cancelled";
+        }else if(k&KEY_B)return;
+        else if(k&(KEY_UP|KEY_DOWN)){
+            sel=(sel+(k&KEY_UP?2:1))%3;msg="A twice to apply";
+        }else if(k&KEY_A){
+            if(active<0||!present(sel))msg="Unavailable";
+            else if(sel==active)msg="Already active";
+            else{confirm=1;msg="A: change Pico default?";}
+        }
+    }
+}
 int main(void){
     consoleDemoInit();lcdMainOnTop();
     videoSetMode(MODE_FB0);vramSetBankA(VRAM_A_LCD);
@@ -36,7 +63,7 @@ int main(void){
             reload=0;
         }
         preview(sel);consoleClear();
-        printf("\n GBA HUB   /   PEARL   0.2\n\n");
+        printf("\n GBA HUB   /   PEARL   0.3\n\n");
         printf(" %c Card       %s %s\n",row==0?'>':' ',drive[vol],vol?"DSi":"Slot-1");
         printf(" %c Edit       Runner%d\n",row==1?'>':' ',ini?2:3);
         for(int i=0;i<4;i++){
@@ -48,7 +75,7 @@ int main(void){
         printf("\n %s\n %s\n\n",cfg,valid?"Profile loaded":"Missing / unsupported");
         printf(" %s\n\n",status);
         printf(" %s\n",confirm?" A Confirm     B Cancel":" Up/Down row   L/R or < >");
-        printf(" A Save row    B Exit\n Edit profile only\n");
+        printf(" A Save row    B Exit\n %s\n",vol?"Edit profile only":"X Pico default runner");
         unsigned key;
         do{swiWaitForVBlank();scanKeys();key=keysDown();}while(!key);
         if(confirm){
@@ -61,6 +88,7 @@ int main(void){
             reload=1;continue;
         }
         if(key&KEY_B)return 0;
+        if((key&KEY_X)&&!vol&&mounted){pico_menu();reload=1;status="Profile reloaded";continue;}
         if(key&(KEY_UP|KEY_DOWN)){
             int end=ini?6:7;
             row=(row+(key&KEY_UP?end-1:1))%end;
@@ -85,3 +113,4 @@ int main(void){
         }
     }
 }
+
