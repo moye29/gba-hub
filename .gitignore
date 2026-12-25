@@ -7,3 +7,6 @@ build/
 *.bin
 *.map
 icon.gif
+
+source/font.h
+

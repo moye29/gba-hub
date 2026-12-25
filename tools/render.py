@@ -1,0 +1,10 @@
+from PIL import Image
+import base64
+b=open('screens.raw','rb').read()
+out=Image.new('RGB',(524,396),'#c4ccc9')
+for i in range(4):
+    a=Image.frombytes('RGB',(256,192),b[i*98304:(i+1)*98304],'raw','BGR;15')
+    out.paste(a,(268*(i//2),204*(i%2)))
+out.resize((1048,792),Image.Resampling.NEAREST).save('Preview.png')
+out.save('small.png')
+print('UIPNG='+base64.b64encode(open('small.png','rb').read()).decode())
