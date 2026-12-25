@@ -65,10 +65,24 @@ static void preview(int n,int pico){
     memcpy(screen,panel,sizeof panel);
 }
 static void settings(int row,int vol,int ini,int sel,int valid,const int *values,int dirty,int confirm,const char *status){
-    const char *keys[]={"显示屏幕","色彩校正","跳过开机动画","边框模式"};
-    const char *colors[]={"OXY-001","AGB-001","AGS-101"};
+    const char *keys[]={"显示屏幕","色彩校正","跳过 GBA 标志","边框模式"};
+    const char *colors[]={"GB Micro","初代 GBA","亮屏 GBA SP"};
     const char *mode[]={"统一","关闭","按游戏"};
-    header("GBA HUB   设置","PEARL  0.4");
+    if(row==3||row==4){
+        memcpy(panel,screen,sizeof panel);
+        rect(8,110,240,58,night);
+        if(row==3){
+            label(18,114,"模拟原机屏幕色彩",light);
+            label(18,132,ini?"开：校正  关：不校正":"选择不同原机屏幕风格",paper);
+            label(18,150,"实际效果请在游戏内查看",paper);
+        }else{
+            label(18,114,"仅跳过 GBA BIOS 标志",light);
+            label(18,132,"不跳过 Runner 启动标志",paper);
+            label(18,150,"个别游戏配置可能覆盖",paper);
+        }
+        memcpy(screen,panel,sizeof panel);
+    }
+    header("GBA HUB   设置","PEARL  0.5");
     item(25,"存储卡",vol?"主机 SD 卡":"烧录卡",row==0,0);
     item(43,"编辑配置",ini?"GBARunner2":"GBARunner3",row==1,0);
     for(int i=0;i<4;i++){
