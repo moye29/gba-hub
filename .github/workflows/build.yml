@@ -1,0 +1,28 @@
+name: GBA Hub
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node tools/assets.cjs
+      - name: Build with BlocksDS
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src skylyrac/blocksds:slim-latest make
+          test -s GBAHub.nds
+          sha256sum GBAHub.nds > SHA256SUMS
+          git rev-parse HEAD > REVISION
+          docker image inspect skylyrac/blocksds:slim-latest --format '{{index .RepoDigests 0}}' >> REVISION
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GBAHub-${{ github.sha }}
+          path: |
+            GBAHub.nds
+            SHA256SUMS
+            REVISION
+          if-no-files-found: error
