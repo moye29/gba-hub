@@ -22,3 +22,8 @@ https://github.com/moye29/gba-hub/actions/runs/51819717502
 远端 c363e84ec26a10eff4355e9b1acbfef48ec9a095，构建 https://github.com/moye29/gba-hub/actions/runs/51820143135 ，产物 17862445836。
 运行 node tools/assets.cjs、C11 主机测试 tools/test.c、BlocksDS 构建均通过。模板查找可选资源目录提示不影响产物。未实机验证。当前优先读此段和 README.md，旧版默认卷方式已经改成显式选 fat:/ 与 sd:/。持久化仅单字段。Runner2 仅切换现有 frame，不写自定义 bin。
 C3 需验证实际 Runner2 可执行文件路径、启动器传参，Edit 只切换编辑的配置，禁止误认为已切换默认运行器。先做独立探测与测试，缺失时禁止切换。DSpico 实机需验证 B 返回、卷选择和启动后实际读到的配置。其他环境分别测。
+
+## C3 · 0.3 已完成 DSpico 关联切换，待合并实测
+远端 5b054b0444fc47b24c7c8e71221b2a35290f922a，https://github.com/moye29/gba-hub/actions/runs/51828206770 ，产物 17864417982。仅测试最新包，不单测 v0.2。README.md 有步骤。云端素材、读写、关联往返、错误保护测试与编译成功。两张卡仅读取，未安装。Pico 卡检查过 3 个候选的代码段，另一张只找到 Runner3。默认切换仅 Pico，X 入口。未实测 Runner2 参数处理、返回菜单或存档互通。
+下一步 C4 中文 Pearl 界面，保留 X 独立菜单。后续验证 R4 和主机入口、按游戏选择以及 Runner2 专属边框。提交前核对远端与本地差异，保留远端其他变更。
+

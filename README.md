@@ -1,6 +1,18 @@
-# GBA Hub · Pearl 0.2
+# GBA Hub · Pearl 0.3
 
 GitHub Actions 中下载对应提交的构建产物，解压后将 GBAHub.nds 放在测试卡。首次验证用备份卡。无需替换 _picoboot.nds 或 BOOT.NDS。
+
+## 一次性实机测试
+
+只需最新 GBAHub.nds。测试前复制 _pico/settings.json、_gba 和要试的游戏存档到电脑。使用一款无重要进度的游戏。
+1. 在 Pico Launcher 启动 GBAHub.nds，选 fat:/ 和 Edit Runner3，设置 Screen bottom，按两次 A。跳过动画与色彩同理。Border 保存 default 后，在 BMP 行选 Pearl 并保存。退出重进确认。
+2. 在 Pico Launcher 打开测试游戏检查上下屏与边框。回 Hub 按 X，核对 Current 和 found。选 Runner2 ARM9，按两次 A。B 回主页面，B 退出。重新启动 Pico Launcher 再打开同一游戏。若退出不被支持，等写入完成后关机重开。
+3. 若 Runner2 显示文件选择器，请记录能否手动选游戏。若黑屏，重启后用同一工具切回 Runner3，或另试 ARM7。最后恢复 Runner3，并核对其他模拟器关联未变。Runner2/3 存档互通性未验证。
+4. 若无法进入工具，先备份卡上现状，将最初的 settings.json 复制回 _pico。工具首次修改的备份是 _pico/settings.json.hub-bak。直接恢复整份可能覆盖后续修改，优先在工具中只切回 Runner3。
+
+## 默认启动关联
+
+仅 fat:/ 上按 X 修改 Pico Launcher 的 fileAssociations.gba.appPath。支持 /_gba/GBARunner3.nds 和 /_nds/GBARunner2_arm9dldi_ds.nds、/_nds/GBARunner2_arm7dldi_ds.nds。保留可选 fat: 前缀。只支持已知路径与简单 JSON，不创建新关联。found 表示文件存在且两个处理器的代码段在文件范围内，不保证能运行。不会安装运行器。R4 Wood 和主机 TWiLight 暂不切换默认运行器。
 
 ## 按键
 
@@ -13,4 +25,5 @@ GitHub Actions 中下载对应提交的构建产物，解压后将 GBAHub.nds �
 ## 恢复
 
 写入前请备份。每个已存在的目标文件首次替换时原件保留在同名 .hub-bak，后续保存不覆盖它。若发现 .hub-prev 或 .hub-new，停止写入，在电脑上复制整个 _gba 后再处理。若原名已丢失，可优先把 .hub-prev 副本复制回原名，否则使用 .hub-bak 副本。先核实配置可读再移走残留文件。旧版 C1 的 hub-old.bmp 需单独保留。
-程序不写游戏、存档或启动器。尚未验证真机卷标、FAT 断电恢复或菜单返回。开发恢复见 RESUME.md。
+程序不写游戏、存档或启动器本体。尚未验证真机卷标、FAT 断电恢复或菜单返回。开发恢复见 RESUME.md。
+
