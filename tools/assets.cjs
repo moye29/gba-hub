@@ -12,3 +12,4 @@ const output=data.map(s=>{
 })
 fs.writeFileSync('source/frames.h','static const unsigned char frames[5][50230]={\n'+output.join(',\n')+'\n};\n')
 console.log('Verified 5 borders')
+fs.writeFileSync('icon.gif',Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAB1SURBVFhHY/g/wIABXYDeYNQBg8cBBQ0T6IqxOuDr1690wYPfAZKSBTTBw8sBDg8uoGB0eWx41AEUOQDdQkIYXf+oA4a+A9AxMRai41EHUNUB5OCh4wBaY5o74GxMDApGlx/+DiCEcTqAnhjDAQMFRh0w6gAAanbGofDdqjQAAAAASUVORK5CYII=','base64'))
