@@ -18,8 +18,6 @@ assert digest=='2d13900c20b57a01c00eea13b1f050a96a3392d1db7fbf2b1b6b8aee59ca7859
 if asset.get('digest'): assert 'sha256:'+digest==asset['digest']
 z=zipfile.ZipFile(io.BytesIO(data))
 font=z.read(next(n for n in z.namelist() if 'zh_hans' in n and n.endswith('.ttf')))
-license_text=get(f'https://raw.githubusercontent.com/{repo}/{tag}/LICENSE-OFL')
-P('LICENSE-OFL.txt').write_bytes(license_text)
 cmap=TTFont(io.BytesIO(font)).getBestCmap()
 f=ImageFont.truetype(io.BytesIO(font),12)
 chars=set(''.join(chr(c) for c in range(33,127)))
