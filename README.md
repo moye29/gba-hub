@@ -1,4 +1,6 @@
-# GBA Hub · Pearl 0.5
+# GBA Hub · Pearl 0.5.1
+
+新增 06 Porcelain、07 Graphite、08 Champagne、09 Midnight、10 Classic、11 Walnut。原五款和快捷键不变。只需替换 GBAHub.nds，无需复制图片。选择 GBARunner3，将边框模式设置为统一并按 A 保存，在选择边框行左右切换，按一次 A 写入。序号表示预览位置，不代表已加载的卡上图片。
 
 GitHub Actions 中下载对应提交的构建产物，解压后将 GBAHub.nds 放在测试卡。首次验证用备份卡。无需替换 _picoboot.nds 或 BOOT.NDS。
 

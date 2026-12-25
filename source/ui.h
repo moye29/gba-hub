@@ -82,7 +82,7 @@ static void settings(int row,int vol,int ini,int sel,int valid,const int *values
         }
         memcpy(screen,panel,sizeof panel);
     }
-    header("GBA HUB   设置","PEARL  0.5");
+    header("GBA HUB   设置","PEARL  0.5.1");
     item(25,"存储卡",vol?"主机 SD 卡":"烧录卡",row==0,0);
     item(43,"编辑配置",ini?"GBARunner2":"GBARunner3",row==1,0);
     for(int i=0;i<4;i++){
@@ -90,7 +90,11 @@ static void settings(int row,int vol,int ini,int sel,int valid,const int *values
         const char *s=v<0?"--":i==0?(v?"下屏":"上屏"):ini||i==2?(v?"开":"关"):i==1?colors[v]:mode[v];
         item(61+18*i,keys[i],s,row==2+i,dirty&&row==2+i);
     }
-    if(!ini)item(133,"选择边框",names[sel],row==6,0);
+    if(!ini){
+        char border[40];
+        snprintf(border,sizeof border,"%s  %02d/%02d",names[sel],sel+1,FRAME_COUNT);
+        item(133,"选择边框",border,row==6,0);
+    }
     footer(!valid&&!confirm?"配置未找到或格式不支持":status,confirm,vol?"左右调整   A 保存   B 退出":"A 保存   B 退出   X 默认运行器");
 }
 static void picopage(int active,int sel,int confirm,const char *msg,const int *found){

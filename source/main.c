@@ -7,7 +7,6 @@
 #include <errno.h>
 
 #include "pico.h"
-static const char *names[]={"Pearl","Snow","Ivory","Silver","Ink"};
 #include "ui.h"
 static unsigned short *lower;
 static void show(void){
@@ -78,7 +77,7 @@ int main(void){
             int dir=key&(KEY_LEFT|KEY_L)?-1:1;
             if(row==0){vol^=1;reload=1;}
             else if(row==1){ini^=1;reload=1;}
-            else if(row==6)sel=(sel+5+dir)%5;
+            else if(row==6)sel=(sel+FRAME_COUNT+dir)%FRAME_COUNT;
             else if(value[row-2]>=0){
                 int c=count(ini,row-2);
                 value[row-2]=(value[row-2]+c+dir)%c;

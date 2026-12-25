@@ -1,6 +1,8 @@
 const fs=require('node:fs'),z=require('node:zlib'),assert=require('node:assert/strict')
 const data=require('./frames.json')
-assert.equal(data.length,5)
+const names=["Pearl","Snow","Ivory","Silver","Ink","Porcelain","Graphite","Champagne","Midnight","Classic","Walnut"]
+assert.equal(data.length,names.length)
+assert.equal(new Set(data).size,data.length)
 const output=data.map(s=>{
  const b=z.inflateSync(Buffer.from(s,'base64'))
  assert.equal(b.length,50230)
@@ -10,6 +12,6 @@ const output=data.map(s=>{
   assert.equal(b[1078+y*256+x]===0,x>=8&&x<248&&y>=16&&y<176)
  return '{'+b.join(',')+'}'
 })
-fs.writeFileSync('source/frames.h','static const unsigned char frames[5][50230]={\n'+output.join(',\n')+'\n};\n')
-console.log('Verified 5 borders')
+fs.writeFileSync('source/frames.h','#define FRAME_COUNT '+data.length+'\nstatic const char *const names[]={'+names.map(n=>JSON.stringify(n)).join(',')+'};\nstatic const unsigned char frames[FRAME_COUNT][50230]={\n'+output.join(',\n')+'\n};\n')
+console.log('Verified borders:',names.join(', '))
 fs.writeFileSync('icon.gif',Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAB1SURBVFhHY/g/wIABXYDeYNQBg8cBBQ0T6IqxOuDr1690wYPfAZKSBTTBw8sBDg8uoGB0eWx41AEUOQDdQkIYXf+oA4a+A9AxMRai41EHUNUB5OCh4wBaY5o74GxMDApGlx/+DiCEcTqAnhjDAQMFRh0w6gAAanbGofDdqjQAAAAASUVORK5CYII=','base64'))

@@ -39,6 +39,7 @@ jobs:
             REVISION
             LICENSE-OFL.txt
             Preview.png
+            Borders.png
           if-no-files-found: error
 
 
