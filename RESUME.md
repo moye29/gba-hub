@@ -10,3 +10,10 @@ C3 切换 Runner2/3，优先 DSpico，另测 R4、主机 SD 的 TWiLight Menu++�
 C4 中文界面、单游戏设置、存档保护。同步另行评估。
 已知 Pico Launcher 的 gba.appPath 指向 /_gba/GBARunner3.nds，borderImage 为 default。三张卡独立。禁止仅靠 ini 文件推断运行器已安装。
 C1 源码已写入。五款素材通过 node tools/assets.cjs。云端构建查看 Actions 最新完整提交，实机未测。优先用测试卡检查文件写入路径及退出。
+
+## C1 已通过云端编译
+GitHub main 上 eb835fef11a11052db3e2210afca41e43bf5dda6 为首个成功构建。
+https://github.com/moye29/gba-hub/actions/runs/51819717502
+产物 17862131498，含 GBAHub.nds、SHA256SUMS 和 REVISION。若过期可在 Actions 手动执行 GBA Hub，或对该构建重跑。仓库内构建镜像已按摘要固定。此处记录的是开发进度，编译中断重跑整个任务。
+本地 Windows 目录与 GitHub 通过连接器同步，Git 历史独立。以远端为准，先核实 main 和本地未提交改动，不要强推。
+下一步 C2。先验证 C1 在备份卡预览、应用、再次切换、备份完整性和 B 返回。继续开发前增加文件操作测试，处理电源中断与多个存储卷。现版以默认卷为准，不要在同时挂载两张卡时试写。原卡模式不为 default 时只写 BMP 不会改变模式。未验证任何实机。
