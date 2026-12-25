@@ -17,3 +17,8 @@ https://github.com/moye29/gba-hub/actions/runs/51819717502
 产物 17862131498，含 GBAHub.nds、SHA256SUMS 和 REVISION。若过期可在 Actions 手动执行 GBA Hub，或对该构建重跑。仓库内构建镜像已按摘要固定。此处记录的是开发进度，编译中断重跑整个任务。
 本地 Windows 目录与 GitHub 通过连接器同步，Git 历史独立。以远端为准，先核实 main 和本地未提交改动，不要强推。
 下一步 C2。先验证 C1 在备份卡预览、应用、再次切换、备份完整性和 B 返回。继续开发前增加文件操作测试，处理电源中断与多个存储卷。现版以默认卷为准，不要在同时挂载两张卡时试写。原卡模式不为 default 时只写 BMP 不会改变模式。未验证任何实机。
+
+## C2 · 0.2 已通过编译，下一阶段 C3
+远端 c363e84ec26a10eff4355e9b1acbfef48ec9a095，构建 https://github.com/moye29/gba-hub/actions/runs/51820143135 ，产物 17862445836。
+运行 node tools/assets.cjs、C11 主机测试 tools/test.c、BlocksDS 构建均通过。模板查找可选资源目录提示不影响产物。未实机验证。当前优先读此段和 README.md，旧版默认卷方式已经改成显式选 fat:/ 与 sd:/。持久化仅单字段。Runner2 仅切换现有 frame，不写自定义 bin。
+C3 需验证实际 Runner2 可执行文件路径、启动器传参，Edit 只切换编辑的配置，禁止误认为已切换默认运行器。先做独立探测与测试，缺失时禁止切换。DSpico 实机需验证 B 返回、卷选择和启动后实际读到的配置。其他环境分别测。
