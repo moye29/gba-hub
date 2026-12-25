@@ -5,7 +5,6 @@
 #include <unistd.h>
 #include <string.h>
 #include <errno.h>
-#include "frames.h"
 
 #include "pico.h"
 static const char *names[]={"Pearl","Snow","Ivory","Silver","Ink"};

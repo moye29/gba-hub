@@ -14,7 +14,7 @@ print(asset['name'])
 data=get(asset['browser_download_url'])
 import hashlib
 digest=hashlib.sha256(data).hexdigest()
-print('Font SHA256',digest)
+assert digest=='2d13900c20b57a01c00eea13b1f050a96a3392d1db7fbf2b1b6b8aee59ca7859'
 if asset.get('digest'): assert 'sha256:'+digest==asset['digest']
 z=zipfile.ZipFile(io.BytesIO(data))
 font=z.read(next(n for n in z.namelist() if 'zh_hans' in n and n.endswith('.ttf')))
