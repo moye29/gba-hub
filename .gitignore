@@ -1,0 +1,8 @@
+source/frames.h
+build/
+*.nds
+*.elf
+*.sav
+*.gba
+*.bin
+*.map
