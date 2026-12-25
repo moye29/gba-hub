@@ -11,6 +11,11 @@ jobs:
         with:
           persist-credentials: false
       - run: node tools/assets.cjs
+      - name: Check settings and recovery
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror tools/test.c -o /tmp/hub-check
+          cd "$(mktemp -d)"
+          /tmp/hub-check
       - name: Build with BlocksDS
         run: |
           docker run --rm -v "$PWD:/src" -w /src skylyrac/blocksds@sha256:243a60f699c532b3b3d0a56a3931c1e7226bb3d34b283c0f789a684956c01832 make
@@ -26,4 +31,5 @@ jobs:
             SHA256SUMS
             REVISION
           if-no-files-found: error
+
 

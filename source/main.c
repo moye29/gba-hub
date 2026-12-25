@@ -7,9 +7,7 @@
 #include <errno.h>
 #include "frames.h"
 
-#define LIVE "/_gba/border.bmp"
-#define BACK "/_gba/hub-old.bmp"
-#define TEMP "/_gba/hub-new.tmp"
+#include "storage.h"
 static const char *names[]={"Pearl","Snow","Ivory","Silver","Ink"};
 static void preview(int n){
     const unsigned char *b=frames[n];
@@ -18,73 +16,72 @@ static void preview(int n){
         VRAM_A[y*256+x]=RGB15(p[2]>>3,p[1]>>3,p[0]>>3)|BIT(15);
     }
 }
-static int absent(const char *path){
-    return access(path,F_OK)!=0 && errno==ENOENT;
-}
-static const char *apply(int n){
-    if(access("/_gba/GBARunner3.json",F_OK))return "GBARunner3.json missing";
-    if(!absent(TEMP))return "Check hub-new.tmp";
-    FILE *f=fopen(TEMP,"wb");
-    if(!f)return "Cannot write";
-    size_t size=sizeof frames[0];
-    int ok=fwrite(frames[n],1,size,f)==size;
-    if(fclose(f)||!ok)return "Write failed";
-    f=fopen(TEMP,"rb");
-    if(!f)return "Cannot verify";
-    unsigned char check[512];
-    for(size_t i=0;i<size;i+=sizeof check){
-        size_t k=size-i>sizeof check?sizeof check:size-i;
-        if(fread(check,1,k,f)!=k||memcmp(check,frames[n]+i,k)){ok=0;break;}
-    }
-    if(fclose(f)||!ok)return "Verification failed";
-    int old=!absent(LIVE);
-    if(old){
-        if(!absent(BACK)){
-            int known=0;
-            FILE *src=fopen(LIVE,"rb");
-            if(src){
-                static unsigned char buf[50230];
-                if(fread(buf,1,size,src)==size && fgetc(src)==EOF && !ferror(src))
-                    for(int j=0;j<5;j++)if(!memcmp(buf,frames[j],size))known=1;
-                fclose(src);
-            }
-            if(!known){remove(TEMP);return "Backup exists: check card";}
-            if(remove(LIVE)){remove(TEMP);return "Cannot replace";}
-        }else if(rename(LIVE,BACK)){remove(TEMP);return "Cannot back up";}
-    }
-    if(rename(TEMP,LIVE)){
-        if(old && absent(LIVE))rename(BACK,LIVE);
-        return "Check backup + temp";
-    }
-    return "Saved border.bmp";
-}
+
 int main(void){
-    consoleDemoInit();
-    lcdMainOnTop();
-    videoSetMode(MODE_FB0);
-    vramSetBankA(VRAM_A_LCD);
+    consoleDemoInit();lcdMainOnTop();
+    videoSetMode(MODE_FB0);vramSetBankA(VRAM_A_LCD);
     int mounted=fatInitDefault();
-    int sel=0,confirm=0;
-    const char *status=mounted?"Ready":"Preview only - no storage";
+    int vol=0,ini=0,row=0,sel=0,confirm=0,value[4]={0};
+    const char *status="Select card & profile";
+    const char *drive[]={"fat:/","sd:/"};
+    const char *label[]={"Screen","Color","Skip intro","Border"};
+    char cfg[96],bmp[96];
+    int reload=1,valid=0;
     while(1){
-        preview(sel);
-        consoleClear();
-        printf("\n  GBA HUB    /    PEARL  0.1\n\n");
-        printf("  GBARunner3   240 x 160\n\n");
-        for(int j=0;j<5;j++)printf("  %c  %s\n",j==sel?'>':' ',names[j]);
-        printf("\n  %s\n\n",status);
-        printf("  %s\n",confirm?"A Confirm   B Cancel":"D-pad Browse    A Apply");
-        printf("  B Exit\n\n  Requires default border\n");
+        if(reload){
+            sprintf(cfg,"%s_gba/%s",drive[vol],ini?"gbarunner2.ini":"GBARunner3.json");
+            sprintf(bmp,"%s_gba/border.bmp",drive[vol]);
+            valid=mounted&&readconfig(cfg,ini);
+            for(int i=0;i<4;i++)value[i]=valid?field[i].value:-1;
+            reload=0;
+        }
+        preview(sel);consoleClear();
+        printf("\n GBA HUB   /   PEARL   0.2\n\n");
+        printf(" %c Card       %s %s\n",row==0?'>':' ',drive[vol],vol?"DSi":"Slot-1");
+        printf(" %c Edit       Runner%d\n",row==1?'>':' ',ini?2:3);
+        for(int i=0;i<4;i++){
+            const char *s=value[i]<0?"--":choice(ini,i,value[i]);
+            if(ini&&i==0&&value[i]>=0)s=value[i]?"bottom":"top";
+            printf(" %c %-10s %s%s\n",row==2+i?'>':' ',label[i],s,valid&&field[i].value!=value[i]?" *":"");
+        }
+        if(!ini)printf(" %c BMP        %s\n",row==6?'>':' ',names[sel]);
+        printf("\n %s\n %s\n\n",cfg,valid?"Profile loaded":"Missing / unsupported");
+        printf(" %s\n\n",status);
+        printf(" %s\n",confirm?" A Confirm     B Cancel":" Up/Down row   L/R or < >");
+        printf(" A Save row    B Exit\n Edit profile only\n");
         unsigned key;
         do{swiWaitForVBlank();scanKeys();key=keysDown();}while(!key);
-        if(key&KEY_B){if(!confirm)return 0;confirm=0;status="Cancelled";continue;}
-        if((key&KEY_A)&&mounted){
-            status=confirm?apply(sel):"Replace /_gba/border.bmp?";
-            confirm=!confirm;
-        }else if(key&(KEY_LEFT|KEY_RIGHT|KEY_UP|KEY_DOWN)){
-            sel=(sel+((key&(KEY_LEFT|KEY_UP))?4:1))%5;
-            status=mounted?"Ready":"Preview only - no storage";
+        if(confirm){
             confirm=0;
+            if(!(key&KEY_A)||(key&KEY_B)){status="Cancelled";reload=1;continue;}
+            int ok=same(cfg,raw,strlen(raw));
+            if(row==6)ok=ok&&savefile(bmp,frames[sel],sizeof frames[0]);
+            else ok=ok&&change(ini,row-2,value[row-2])&&savefile(cfg,edited,strlen(edited));
+            status=ok?"Saved and verified":"Blocked - check files";
+            reload=1;continue;
+        }
+        if(key&KEY_B)return 0;
+        if(key&(KEY_UP|KEY_DOWN)){
+            int end=ini?6:7;
+            row=(row+(key&KEY_UP?end-1:1))%end;
+            reload=1;status="A saves current row";continue;
+        }
+        if(key&(KEY_L|KEY_R|KEY_LEFT|KEY_RIGHT)){
+            int dir=key&(KEY_LEFT|KEY_L)?-1:1;
+            if(row==0){vol^=1;reload=1;}
+            else if(row==1){ini^=1;reload=1;}
+            else if(row==6)sel=(sel+5+dir)%5;
+            else if(value[row-2]>=0){
+                int c=count(ini,row-2);
+                value[row-2]=(value[row-2]+c+dir)%c;
+            }
+            status="A saves current row";continue;
+        }
+        if(key&KEY_A){
+            if(row<2||!valid){status="Choose a loaded setting";continue;}
+            if(row==6&&field[3].value!=0){status="Set Border to default first";continue;}
+            if(row!=6&&value[row-2]<0){status="Unsupported field";continue;}
+            confirm=1;status=row==6?"Replace border.bmp?":"Save this setting?";
         }
     }
 }
