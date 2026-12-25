@@ -17,6 +17,7 @@ static void preview(int n){
     }
 }
 
+static const char *route_names[]={"Runner3","Runner2 ARM9","Runner2 ARM7"};
 static void pico_menu(void){
     int active=read_route(),sel=active>=0?active:0,confirm=0;
     const char *msg="A twice to apply";

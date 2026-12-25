@@ -2,7 +2,6 @@
 #include "storage.h"
 #define PICO_CFG "fat:/_pico/settings.json"
 static const char *routes[]={"/_gba/GBARunner3.nds","/_nds/GBARunner2_arm9dldi_ds.nds","/_nds/GBARunner2_arm7dldi_ds.nds"};
-static const char *route_names[]={"Runner3","Runner2 ARM9","Runner2 ARM7"};
 static char launcher[LIMIT+64],patch[LIMIT+64];
 static int route_at,route_len,route_seen;
 static char *string_end(char *p,int key){
