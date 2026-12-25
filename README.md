@@ -1,4 +1,4 @@
-# GBA Hub · Pearl 0.4
+# GBA Hub · Pearl 0.5
 
 GitHub Actions 中下载对应提交的构建产物，解压后将 GBAHub.nds 放在测试卡。首次验证用备份卡。无需替换 _picoboot.nds 或 BOOT.NDS。
 
@@ -10,7 +10,7 @@ GitHub Actions 中下载对应提交的构建产物，解压后将 GBAHub.nds �
 ## 一次性实机测试
 
 只需最新 GBAHub.nds。测试前复制 _pico/settings.json、_gba 和要试的游戏存档到电脑。使用一款无重要进度的游戏。
-1. 在 Pico Launcher 启动 GBAHub.nds，选烧录卡和编辑配置 GBARunner3，将显示屏幕设为下屏，按两次 A。跳过动画与色彩同理。边框模式保存为统一后，在选择边框行选 Pearl 并保存。退出重进确认。
+1. 在 Pico Launcher 启动 GBAHub.nds，选烧录卡和编辑配置 GBARunner3，将显示屏幕设为下屏，按一次 A。跳过动画与色彩同理。边框模式保存为统一后，在选择边框行选 Pearl 并保存。退出重进确认。
 2. 在 Pico Launcher 打开测试游戏检查上下屏与边框。回 Hub 按 X，核对当前运行器和文件状态。选 Runner2 ARM9，按两次 A。B 回主页面，B 退出。重新启动 Pico Launcher 再打开同一游戏。若退出不被支持，等写入完成后关机重开。
 3. 若 Runner2 显示文件选择器，请记录能否手动选游戏。若黑屏，重启后用同一工具切回 Runner3，或另试 ARM7。最后恢复 Runner3，并核对其他模拟器关联未变。Runner2/3 存档互通性未验证。
 4. 若无法进入工具，先备份卡上现状，将最初的 settings.json 复制回 _pico。工具首次修改的备份是 _pico/settings.json.hub-bak。直接恢复整份可能覆盖后续修改，优先在工具中只切回 Runner3。
@@ -21,15 +21,15 @@ GitHub Actions 中下载对应提交的构建产物，解压后将 GBAHub.nds �
 
 ## 按键
 
-- 上下选行，左右或 L/R 改当前值。A 两次确认单项写入，换行会放弃尚未确认的修改。B 取消或尝试退出，能否免重启返回取决于启动菜单。
+- 上下选行，左右或 L/R 改当前值。A 单次确认单项写入，换行会放弃尚未确认的修改。B 取消或尝试退出，能否免重启返回取决于启动菜单。
 - Card 选择 fat:/（烧录卡）或 sd:/（主机卡），仅显示当前环境有权限读取的设置。Edit 只选择编辑对象，不会改实际启动关联。
-- Screen 设置 top 或 bottom，Runner2 对应 useBottomScreen。Color 对应色彩校正，Runner2 为布尔值。Skip intro 为 true 表示跳过动画。
+- Screen 设置 top 或 bottom，Runner2 对应 useBottomScreen。Color 对应色彩校正：GB Micro (OXY-001)、初代 GBA (AGB-001)、亮屏 GBA SP (AGS-101)，Runner2 为开关。Skip intro 只控制 GBA BIOS 标志，不控制 GBARunner3 自己的启动 Logo。单游戏配置可能覆盖全局。
 - Runner3 在 Border 选 default 后保存，再到 BMP 选图并保存。none 关闭，game 使用已安装的游戏专属图。Runner2 仅开关已有 frame，不直接使用 BMP。
 - 只支持已有的 /_gba/GBARunner3.json 与 /_gba/gbarunner2.ini 常见结构。未识别格式或缺少字段时不创建配置。Runner3 支持 runSettings 和 displaySettings 两组简单字段，Runner2 支持单个 emulation 节。下屏显示中文，橙点代表当前行有未保存改动。上屏始终演示候选边框，不读取现有自定义图片。实际显示取决于运行器与边框模式。
 
 ## 恢复
 
 写入前请备份。每个已存在的目标文件首次替换时原件保留在同名 .hub-bak，后续保存不覆盖它。若发现 .hub-prev 或 .hub-new，停止写入，在电脑上复制整个 _gba 后再处理。若原名已丢失，可优先把 .hub-prev 副本复制回原名，否则使用 .hub-bak 副本。先核实配置可读再移走残留文件。旧版 C1 的 hub-old.bmp 需单独保留。
-程序不写游戏、存档或启动器本体。尚未验证真机卷标、FAT 断电恢复或菜单返回。开发恢复见 RESUME.md。
+程序不写游戏、存档或启动器本体。v0.4 实机确认 DSpico 边框及上下屏生效；B 返回出现瞬时花屏，v0.5 退出前清屏待验证。FAT 断电恢复仍未验证。开发恢复见 RESUME.md。
 
 
