@@ -47,3 +47,6 @@ v0.4 DSpico 实测边框与上下屏生效、B 退出有瞬间花屏。v0.5 改�
 ## Pearl 0.7 双卡
 构建 26ac545ef944d433f2b863564d87789d7fd85fa0 https://github.com/moye29/gba-hub/actions/runs/51930992272/artifacts/17905701319 。Hub SHA256 1f52465ef425fc0f1f147e260034514c6473600715d60942c25a4a997a36359d。主机模拟测试、预览和云编译通过。已部署两卡并回读。机身 Runner2、Pico Runner3，保持原关联。未实机验收。
 大厅为单独的本地配套工程，工作区 work/hall.c、embed.s、loader.bin 和 build-hall.ps1，从工作区根目录构建。原件与配置备份在 backup-v070。请勿提交卡片数据或 loader。原大厅 SHA256 前缀 6BB3025F，新版 F5873060。下一步用大厅 Y 打开 Hub，机身 2→3→2，分别检查大厅直接传参、TWiLight 选择、按键、上下屏与边框。DSpico 独立测试 ARM9/ARM7 并恢复 3。若机身切回失败，在电脑将 emulators/GBARunner3.nds 改回 GBARunner3.nds.hub-off（不要覆盖同名文件），必要时从备份还原大厅和两个 Hub 入口至升级前状态。
+
+## 0.8 来源返回和 Obsidian
+0.7 实机确认机身切换、边框生效。0.8 云构建 74b457ef3a9abbcd54da1e5b7773f29975a7bf7b，Actions 52004577028。安装必须用完整双卡包，云产物仅含 Hub。配套大厅位于工作区 work/hall.c，旧版 work/hall-v07.c。大厅 SHA256 前缀 6086FB35，Hub FED1DA2B。工作区 outputs/GBAHub-0.8-DualCard.zip 已解包校验。未写卡，等待实机统一回归。配套大厅必须保留 SD-30 加载器，CRC 校验用于匹配版本。测试清单见包内 README.txt。
