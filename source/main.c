@@ -53,7 +53,12 @@ static int manage(int selected,int vol){
         if(confirm){
             confirm=0;
             if((k&KEY_A)&&!(k&KEY_B)){
-                if(set_hidden(n))msg=skins[n].hidden?"已移除，可在此恢复":"已恢复";
+                if(n>=FRAME_COUNT){
+                    if(delete_custom(n)){
+                        if(n>=total)n=total-1;
+                        msg="已删除图片";
+                    }else msg="删除失败，请检查文件";
+                }else if(set_hidden(n))msg="已隐藏，可在此恢复";
                 else msg="操作失败，检查同名文件";
             }else msg="已取消";
         }else if(k&KEY_B){
@@ -63,7 +68,7 @@ static int manage(int selected,int vol){
             msg="左右浏览全部边框";
         }else if(k&KEY_A){
             if(skins[n].hidden)msg=set_hidden(n)?"已恢复":"恢复失败，检查同名文件";
-            else{confirm=1;msg=n<FRAME_COUNT?"隐藏这款内置边框？":"将图片移入回收站？";}
+            else{confirm=1;msg=n<FRAME_COUNT?"隐藏这款内置边框？":"永久删除图片？无法恢复";}
         }
     }
 }

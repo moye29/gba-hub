@@ -39,14 +39,18 @@ static void test_skins(void){
     int k=FRAME_COUNT;
     assert(visible==3&&total==k+2&&step_skin(0,1)==k);
     assert(!strcmp(skins[k].title,"Retro")&&!memcmp(picture(k),frames[1],50230));
-    assert(picture(k+1)==NULL&&set_hidden(k)&&missing(f));
+    assert(!delete_custom(0)&&!delete_custom(total)&&!set_hidden(k));
+    assert(!picture(k+1)&&delete_custom(k)&&missing(f));
+    assert(total==k+1&&visible==2&&missing("fat:/_gba/skins/trash"));
+    assert(!strcmp(skins[k].title,"Wrong")&&delete_custom(k));
+    assert(!mkdir("fat:/_gba/skins/trash",0700));
+    const char *legacy="fat:/_gba/skins/trash/Retro.BMP";
+    assert(savefile(legacy,"old",3));
     discover("fat:/");
-    assert(skins[k].hidden&&set_hidden(k)&&same(f,frames[1],50230));
-    assert(savefile("fat:/_gba/skins/trash/Retro.BMP","old",3));
-    assert(!set_hidden(k)&&same(f,frames[1],50230));
+    assert(total==FRAME_COUNT&&visible==1&&same(legacy,"old",3));
     discover("sd:/");
     assert(visible==FRAME_COUNT&&total==FRAME_COUNT);
-    puts("Skin import, invalid BMP, hide, restore, collision and card isolation passed");
+    puts("Skin import, invalid BMP, hide, restore, direct deletion, legacy isolation and card isolation passed");
 }
 int main(void){
     pico_test();test_skins();

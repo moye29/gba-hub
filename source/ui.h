@@ -89,7 +89,7 @@ static void settings(int row,int vol,int ini,int sel,int valid,const int *values
         }
         memcpy(screen,panel,sizeof panel);
     }
-    header("GBA HUB   设置","PEARL  0.6");
+    header("GBA HUB   设置","PEARL  0.6.1");
     item(25,"存储卡",vol?"主机 SD 卡":"烧录卡",row==0,0);
     item(43,"编辑配置",ini?"GBARunner2":"GBARunner3",row==1,0);
     for(int i=0;i<4;i++){
@@ -118,7 +118,7 @@ static void library_page(int hidden,int custom,int n,int size,int confirm,const 
     char num[24];snprintf(num,sizeof num,"%02d / %02d",n,size);
     item(30,"全部边框",num,0,0);
     item(51,custom?"自定义":"内置",current_title,1,0);
-    item(72,"列表状态",hidden?(custom?"回收站":"已隐藏"):"可选",0,0);
+    item(72,"列表状态",hidden?"已隐藏":"可选",0,0);
     label(12,98,"添加图片  /_gba/skins/",muted);
     label(12,116,"256 x 192   8 位 BMP",muted);
     label(12,134,"移除不影响已应用的边框",muted);

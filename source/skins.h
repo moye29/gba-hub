@@ -10,9 +10,9 @@ static int total,visible,skipped;
 static char home[40];
 static unsigned char external[50230];
 static int loaded=-1;
-static void location(char *p,int k,int hidden){
-    if(k<FRAME_COUNT)snprintf(p,192,"%s/trash/%s.hide",home,names[k]);
-    else snprintf(p,192,"%s/%s%s",home,hidden?"trash/":"",skins[k].file);
+static void location(char *p,int k){
+    if(k<FRAME_COUNT)snprintf(p,192,"%s/%s.hide",home,names[k]);
+    else snprintf(p,192,"%s/%s",home,skins[k].file);
 }
 static int accessible(const char *p){
     struct stat st;
@@ -29,12 +29,11 @@ static void discover(const char *drive){
     char p[192];
     for(int k=0;k<FRAME_COUNT;k++){
         strcpy(skins[k].title,names[k]);
-        location(p,k,1);
+        location(p,k);
         skins[k].hidden=accessible(p);
     }
-    for(int hidden=0;hidden<2;hidden++){
-        snprintf(p,sizeof p,"%s%s",home,hidden?"/trash":"");
-        DIR *d=opendir(p);if(!d)continue;
+    DIR *d=opendir(home);
+    if(d){
         struct dirent *e;
         while((e=readdir(d))){
             const char *s=e->d_name;
@@ -42,8 +41,8 @@ static void discover(const char *drive){
             if(len<=4||s[0]=='.'||strcasecmp(s+len-4,".bmp"))continue;
             if(total>=MAX_SKINS||len>=128||strpbrk(s,"/\\:")){skipped++;continue;}
             Skin *t=skins+total;
-            memcpy(t->file,s,len+1);t->hidden=hidden;
-            location(p,total,hidden);
+            memcpy(t->file,s,len+1);t->hidden=0;
+            location(p,total);
             if(!accessible(p)){skipped++;continue;}
             total++;
         }
@@ -78,7 +77,7 @@ static const unsigned char *picture(int k){
     if(k<FRAME_COUNT)return frames[k];
     if(loaded==k)return external;
     loaded=-1;
-    char p[192];location(p,k,skins[k].hidden);
+    char p[192];location(p,k);
     FILE *f=fopen(p,"rb");if(!f)return NULL;
     unsigned char *b=external;
     int ok=fread(b,1,sizeof external,f)==sizeof external&&fgetc(f)==EOF&&!ferror(f);
@@ -89,21 +88,23 @@ static const unsigned char *picture(int k){
     loaded=k;return b;
 }
 static int set_hidden(int k){
-    if(k<0||k>=total)return 0;
-    char a[192],b[192];
+    if(k<0||k>=FRAME_COUNT)return 0;
+    char a[192];
     if(mkdir(home,0777)&&errno!=EEXIST)return 0;
-    snprintf(a,sizeof a,"%s/trash",home);
-    if(mkdir(a,0777)&&errno!=EEXIST)return 0;
     Skin *s=&skins[k];
-    location(a,k,s->hidden);location(b,k,!s->hidden);
-    if(k<FRAME_COUNT){
-        const char mark[]="GBAHub 1";
-        if(s->hidden){
-            if(!same(a,mark,sizeof mark)||remove(a))return 0;
-        }else{
-            if(!missing(a)||!savefile(a,mark,sizeof mark))return 0;
-        }
-    }else if(!accessible(a)||!missing(b)||rename(a,b))return 0;
+    location(a,k);
+    const char mark[]="GBAHub 1";
+    if(s->hidden){
+        if(!same(a,mark,sizeof mark)||remove(a))return 0;
+    }else if(!missing(a)||!savefile(a,mark,sizeof mark))return 0;
     visible+=s->hidden?1:-1;
     s->hidden^=1;loaded=-1;return 1;
+}
+static int delete_custom(int k){
+    if(k<FRAME_COUNT||k>=total)return 0;
+    char path[192];location(path,k);
+    if(!accessible(path)||remove(path))return 0;
+    total--;visible--;loaded=-1;
+    memmove(&skins[k],&skins[k+1],(total-k)*sizeof(Skin));
+    return 1;
 }
