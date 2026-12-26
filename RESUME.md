@@ -40,3 +40,6 @@ v0.4 DSpico 实测边框与上下屏生效、B 退出有瞬间花屏。v0.5 改�
 基于用户指定 v0.5，成功构建 43538abfc9601bf91c7b9ebf30e2535e4a5f223c，https://github.com/moye29/gba-hub/actions/runs/51835991811/artifacts/17867978300 。保留单次 A、色彩说明、退出清屏。增加 06–11 Studio 系列和序号，包内附 Borders.png。素材校验、配置与 Pico 回归、双屏预览和 NDS 编译通过。未写卡，待实测 05→06、11→01 循环及保存。保留字体许可文件。
 ## v0.6 · 自定义边框
 构建 c24376c0e308ff0af847ee287f13818317e8e26b，https://github.com/moye29/gba-hub/actions/runs/51909214775/artifacts/17896801563 。Y 管理，选定卡的 /_gba/skins/，内置隐藏标记、自定义移入 trash、恢复、同名保护、无可见项、格式检查和多卡隔离已通过云端模拟测试。预览与编译通过。未动用户卡，实机待测。具体操作和格式见 README。后续可增加桌面转换工具、更多格式和当前边框识别。
+
+## v0.6.1 取消回收站
+构建 2d1f51c43f804847bcc9f470b1db9e63a02ffbbb https://github.com/moye29/gba-hub/actions/runs/51909683738/artifacts/17896708816 。管理页确认后自定义 BMP 直接永久删除，内置款在 skins 顶层用隐藏标记，旧 trash 不读不改。已通过模拟测试和编译，未实机测试。
