@@ -23,8 +23,33 @@ static void pico_test(void){
     assert(route()<0);
     puts("Pico: missing, 3->2 ARM9->2 ARM7->3, backup, stale edits, unknown and duplicate checks passed");
 }
+#include "../source/frames.h"
+#include "../source/skins.h"
+static void test_skins(void){
+    discover("fat:/");
+    assert(total==FRAME_COUNT && visible==total);
+    for(int i=0;i<total;i++)assert(set_hidden(i));
+    discover("fat:/");
+    assert(!visible&&step_skin(0,1)==-1&&picture(-1)==NULL);
+    assert(set_hidden(0)&&position(0)==1&&step_skin(0,-1)==0);
+    const char *f="fat:/_gba/skins/Retro.BMP";
+    assert(savefile(f,frames[1],sizeof frames[1]));
+    assert(savefile("fat:/_gba/skins/Wrong.bmp","bad",3));
+    discover("fat:/");
+    int k=FRAME_COUNT;
+    assert(visible==3&&total==k+2&&step_skin(0,1)==k);
+    assert(!strcmp(skins[k].title,"Retro")&&!memcmp(picture(k),frames[1],50230));
+    assert(picture(k+1)==NULL&&set_hidden(k)&&missing(f));
+    discover("fat:/");
+    assert(skins[k].hidden&&set_hidden(k)&&same(f,frames[1],50230));
+    assert(savefile("fat:/_gba/skins/trash/Retro.BMP","old",3));
+    assert(!set_hidden(k)&&same(f,frames[1],50230));
+    discover("sd:/");
+    assert(visible==FRAME_COUNT&&total==FRAME_COUNT);
+    puts("Skin import, invalid BMP, hide, restore, collision and card isolation passed");
+}
 int main(void){
-    pico_test();
+    pico_test();test_skins();
     const char *j="{\"runSettings\":{\"enableJit\":true,\"skipBiosIntro\":false},\"displaySettings\":{\"gbaScreen\":\"top\",\"gbaColorCorrection\":\"Oxy001\",\"maskWidth\":240,\"borderImage\":\"default\"}}";
     const char *i="[emulation]\r\nuseBottomScreen=false\r\nframe=false\r\ngbaColors=true\r\nskipIntro=true\r\n";
     for(int t=0;t<2;t++){

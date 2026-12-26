@@ -49,8 +49,14 @@ static void footer(const char *msg,int confirm,const char *keys){
     label(10,157,msg,paper);
     label(10,175,confirm?"A 确认保存      B 取消":keys,ink);
 }
+static const unsigned char *current;
+static const char *current_title;
+static int slot,slots;
 static void preview(int n,int pico){
-    const unsigned char *b=frames[n];
+    (void)n;
+    const unsigned char *b=pico?frames[0]:current;
+    if(!b)memset(panel,0,sizeof panel);
+    else
     for(int y=0;y<192;y++)for(int x=0;x<256;x++){
         const unsigned char *p=b+54+4*b[1078+256*(191-y)+x];
         panel[y][x]=RGB(p[2],p[1],p[0]);
@@ -58,13 +64,14 @@ static void preview(int n,int pico){
     rect(8,16,240,160,night);
     for(int i=0;i<3;i++)for(int j=0;j<12;j++)rect(118+i*10-j/2,51+j,6,1,i==2?RGB(239,150,104):i?light:muted);
     label(107,72,"GBA HUB",paper);
-    const char *title=pico?"默认运行器":names[n];
+    const char *title=pico?"默认运行器":current_title;
     label(128-width(title)/2,96,title,light);
     const char *hint=pico?"仅修改烧录卡上的启动关联":"边框预览  240 x 160";
     label(128-width(hint)/2,129,hint,paper);
     memcpy(screen,panel,sizeof panel);
 }
 static void settings(int row,int vol,int ini,int sel,int valid,const int *values,int dirty,int confirm,const char *status){
+    (void)sel;
     const char *keys[]={"显示屏幕","色彩校正","跳过 GBA 标志","边框模式"};
     const char *colors[]={"GB Micro","初代 GBA","亮屏 GBA SP"};
     const char *mode[]={"统一","关闭","按游戏"};
@@ -82,7 +89,7 @@ static void settings(int row,int vol,int ini,int sel,int valid,const int *values
         }
         memcpy(screen,panel,sizeof panel);
     }
-    header("GBA HUB   设置","PEARL  0.5.1");
+    header("GBA HUB   设置","PEARL  0.6");
     item(25,"存储卡",vol?"主机 SD 卡":"烧录卡",row==0,0);
     item(43,"编辑配置",ini?"GBARunner2":"GBARunner3",row==1,0);
     for(int i=0;i<4;i++){
@@ -92,10 +99,10 @@ static void settings(int row,int vol,int ini,int sel,int valid,const int *values
     }
     if(!ini){
         char border[40];
-        snprintf(border,sizeof border,"%s  %02d/%02d",names[sel],sel+1,FRAME_COUNT);
+        snprintf(border,sizeof border,"%s  %02d/%02d",current_title,slot,slots);
         item(133,"选择边框",border,row==6,0);
     }
-    footer(!valid&&!confirm?"配置未找到或格式不支持":status,confirm,vol?"左右调整   A 保存   B 退出":"A 保存   B 退出   X 默认运行器");
+    footer(!valid&&!confirm?"配置未找到或格式不支持":status,confirm,row==6?"左右预览  A 应用  Y 管理  B 退出":vol?"左右调整   A 保存   B 退出":"A 保存   B 退出   X 默认运行器");
 }
 static void picopage(int active,int sel,int confirm,const char *msg,const int *found){
     const char *r[]={"Runner3","Runner2 ARM9","Runner2 ARM7"};
@@ -104,4 +111,16 @@ static void picopage(int active,int sel,int confirm,const char *msg,const int *f
     for(int j=0;j<3;j++)item(53+j*22,r[j],found[j]?"已找到":"未找到",sel==j,0);
     label(12,126,"保存后请重新启动 Pico 菜单",muted);
     footer(msg,confirm,"上下选择   A 切换   B 返回");
+}
+
+static void library_page(int hidden,int custom,int n,int size,int confirm,const char *msg,int vol){
+    header("边框管理",vol?"主机 SD 卡":"烧录卡");
+    char num[24];snprintf(num,sizeof num,"%02d / %02d",n,size);
+    item(30,"全部边框",num,0,0);
+    item(51,custom?"自定义":"内置",current_title,1,0);
+    item(72,"列表状态",hidden?(custom?"回收站":"已隐藏"):"可选",0,0);
+    label(12,98,"添加图片  /_gba/skins/",muted);
+    label(12,116,"256 x 192   8 位 BMP",muted);
+    label(12,134,"移除不影响已应用的边框",muted);
+    footer(msg,0,confirm?"A 确认    B 取消":hidden?"左右选择  A 恢复  B 返回":custom?"左右选择  A 删除  B 返回":"左右选择  A 隐藏  B 返回");
 }

@@ -8,6 +8,7 @@
 
 #include "pico.h"
 #include "ui.h"
+#include "skins.h"
 static unsigned short *lower;
 static void show(void){
     swiWaitForVBlank();
@@ -34,6 +35,38 @@ static void pico_menu(void){
         }
     }
 }
+static void select_skin(int n){
+    current=picture(n);
+    current_title=n<0?"无边框":skins[n].title;
+    slot=position(n);slots=visible;
+}
+static int manage(int selected,int vol){
+    int n=selected<0?0:selected,confirm=0;
+    const char *msg=skipped?"部分文件已跳过":"左右浏览全部边框";
+    for(;;){
+        select_skin(n);preview(n,0);
+        library_page(skins[n].hidden,n>=FRAME_COUNT,n+1,total,confirm,
+                     !confirm&&!current?"格式不支持，无法应用":msg,vol);
+        show();
+        unsigned k;
+        do{swiWaitForVBlank();scanKeys();k=keysDown();}while(!k);
+        if(confirm){
+            confirm=0;
+            if((k&KEY_A)&&!(k&KEY_B)){
+                if(set_hidden(n))msg=skins[n].hidden?"已移除，可在此恢复":"已恢复";
+                else msg="操作失败，检查同名文件";
+            }else msg="已取消";
+        }else if(k&KEY_B){
+            return skins[n].hidden?step_skin(n,1):n;
+        }else if(k&(KEY_LEFT|KEY_RIGHT|KEY_L|KEY_R)){
+            n=(n+total+((k&(KEY_LEFT|KEY_L))?-1:1))%total;
+            msg="左右浏览全部边框";
+        }else if(k&KEY_A){
+            if(skins[n].hidden)msg=set_hidden(n)?"已恢复":"恢复失败，检查同名文件";
+            else{confirm=1;msg=n<FRAME_COUNT?"隐藏这款内置边框？":"将图片移入回收站？";}
+        }
+    }
+}
 int main(void){
     lcdMainOnTop();
     videoSetModeSub(MODE_5_2D);
@@ -45,7 +78,7 @@ int main(void){
     const char *status="上下选项，左右调整";
     const char *drive[]={"fat:/","sd:/"};
     char cfg[96],bmp[96];
-    int reload=1,valid=0;
+    int reload=1,valid=0,lastvol=-1;
     while(1){
         if(reload){
             sprintf(cfg,"%s_gba/%s",drive[vol],ini?"gbarunner2.ini":"GBARunner3.json");
@@ -54,6 +87,12 @@ int main(void){
             for(int i=0;i<4;i++)value[i]=valid?field[i].value:-1;
             reload=0;
         }
+        if(lastvol!=vol){
+            discover(drive[vol]);
+            sel=step_skin(-1,1);lastvol=vol;
+        }
+        select_skin(sel);
+        if(row==6&&!current)status=sel<0?"列表为空，按 Y 恢复":"图片格式不支持";
         preview(sel,0);
         int dirty=row>=2&&row<=5&&valid&&field[row-2].value!=value[row-2];
         settings(row,vol,ini,sel,valid,value,dirty,0,status);
@@ -67,6 +106,10 @@ int main(void){
             swiWaitForVBlank();
             return 0;
         }
+        if(row==6&&(key&KEY_Y)&&mounted&&valid){
+            if(mkdir(home,0777)&&errno!=EEXIST){status="无法创建边框目录";continue;}
+            sel=manage(sel,vol);status="左右预览，按 A 应用";continue;
+        }
         if((key&KEY_X)&&!vol&&mounted){pico_menu();reload=1;status="已重新读取配置";continue;}
         if(key&(KEY_UP|KEY_DOWN)){
             int end=ini?6:7;
@@ -77,7 +120,7 @@ int main(void){
             int dir=key&(KEY_LEFT|KEY_L)?-1:1;
             if(row==0){vol^=1;reload=1;}
             else if(row==1){ini^=1;reload=1;}
-            else if(row==6)sel=(sel+FRAME_COUNT+dir)%FRAME_COUNT;
+            else if(row==6)sel=step_skin(sel,dir);
             else if(value[row-2]>=0){
                 int c=count(ini,row-2);
                 value[row-2]=(value[row-2]+c+dir)%c;
@@ -89,7 +132,7 @@ int main(void){
             if(row==6&&field[3].value!=0){status="请先将边框模式保存为统一";continue;}
             if(row!=6&&value[row-2]<0){status="不支持此项";continue;}
             int ok=same(cfg,raw,strlen(raw));
-            if(row==6)ok=ok&&savefile(bmp,frames[sel],sizeof frames[0]);
+            if(row==6)ok=ok&&current&&savefile(bmp,current,sizeof frames[0]);
             else ok=ok&&change(ini,row-2,value[row-2])&&savefile(cfg,edited,strlen(edited));
             status=ok?"已保存并校验":"保存失败，请检查文件";
             reload=1;
