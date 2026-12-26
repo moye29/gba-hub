@@ -52,8 +52,29 @@ static void test_skins(void){
     assert(visible==FRAME_COUNT&&total==FRAME_COUNT);
     puts("Skin import, invalid BMP, hide, restore, direct deletion, legacy isolation and card isolation passed");
 }
+#include "../source/device.h"
+static void device_test(void){
+    assert(origin("sd:/GBAHub.nds",1,1)==1&&origin("fat:/GBAHub.nds",1,1)==0);
+    assert(origin(NULL,1,1)<0&&origin("sd:/test",1,0)<0&&origin(NULL,0,1)==1);
+    assert(!mkdir("sd:",0700)&&!mkdir("sd:/_nds",0700)&&!mkdir("sd:/_gba",0700));
+    assert(!mkdir("sd:/_nds/TWiLightMenu",0700)&&!mkdir(TM_DIR,0700));
+    unsigned char bin[16384]={0};
+    bin[33]=2;bin[44]=128;bin[49]=3;bin[60]=128;
+    assert(sd_active()<0&&savefile(SD_TWO,bin,1024));
+    assert(sd_active()==1&&!switch_sd(1,0));
+    assert(savefile(SD_OFF,bin,2048)&&!switch_sd(1,0));
+    assert(savefile("sd:/_gba/bios.bin",bin,sizeof bin));
+    assert(switch_sd(1,0)&&sd_active()==0&&!switch_sd(1,0));
+    assert(switch_sd(0,1)&&sd_active()==1&&same(SD_TWO,bin,1024));
+    assert(savefile(SD_ON,bin,2048)&&!switch_sd(0,1)&&same(SD_OFF,bin,2048));
+    assert(same(PICO_CFG,"{}",2));
+    strcpy(raw,"[emulation]\r\nframe=false\r\n[input]\r\nbuttonA=0\r\n");
+    assert(parse(1)&&change(1,3,1)&&!strcmp(edited,"[emulation]\r\nframe=true\r\n[input]\r\nbuttonA=0\r\n"));
+    strcat(raw,"[emulation]\nframe=true\n");assert(!parse(1));
+    puts("Device routing, SD switch, collision, isolation and input preservation passed");
+}
 int main(void){
-    pico_test();test_skins();
+    pico_test();test_skins();device_test();
     const char *j="{\"runSettings\":{\"enableJit\":true,\"skipBiosIntro\":false},\"displaySettings\":{\"gbaScreen\":\"top\",\"gbaColorCorrection\":\"Oxy001\",\"maskWidth\":240,\"borderImage\":\"default\"}}";
     const char *i="[emulation]\r\nuseBottomScreen=false\r\nframe=false\r\ngbaColors=true\r\nskipIntro=true\r\n";
     for(int t=0;t<2;t++){

@@ -40,11 +40,17 @@ static int parse(int ini){
     for(int i=0;i<4;i++)field[i]=(Field){0,0,-1};
     if(ini){
         if(strncmp(raw,"[emulation]",11)||!strchr("\r\n",raw[11]))return 0;
+        int input=0;
         for(char *p=raw+11;*p;){
             p=ws(p);
             if(!*p)break;
             char *end=p+strcspn(p,"\r\n"),*eq=memchr(p,'=',end-p);
-            if(*p=='['||!eq)return 0;
+            if(*p=='['){
+                if(input||end-p!=7||memcmp(p,"[input]",7))return 0;
+                input=1;p=end;continue;
+            }
+            if(!eq)return 0;
+            if(input){p=end;continue;}
             for(int k=0;k<4;k++)if((size_t)(eq-p)==strlen(inikeys[k])&&!memcmp(p,inikeys[k],eq-p))
                 if(!mark(1,k,eq+1,end))return 0;
             p=end;

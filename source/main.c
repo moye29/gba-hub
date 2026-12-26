@@ -6,7 +6,7 @@
 #include <string.h>
 #include <errno.h>
 
-#include "pico.h"
+#include "device.h"
 #include "ui.h"
 #include "skins.h"
 static unsigned short *lower;
@@ -14,26 +14,6 @@ static void show(void){
     swiWaitForVBlank();
     memcpy(VRAM_A,screen,sizeof screen);
     memcpy(lower,panel,sizeof panel);
-}
-static void pico_menu(void){
-    int active=read_route(),sel=active>=0?active:0;
-    const char *msg="按 A 应用";
-    for(;;){
-        int found[3]={present(0),present(1),present(2)};
-        preview(0,1);
-        picopage(active,sel,0,msg,found);
-        show();
-        unsigned k;
-        do{swiWaitForVBlank();scanKeys();k=keysDown();}while(!k);
-        if(k&KEY_B)return;
-        else if(k&(KEY_UP|KEY_DOWN)){
-            sel=(sel+(k&KEY_UP?2:1))%3;msg="按 A 应用";
-        }else if(k&KEY_A){
-            if(active<0||!present(sel))msg="无法使用，请检查文件";
-            else if(sel==active)msg="已是当前运行器";
-            else {msg=set_route(sel)?"已保存并校验":"保存失败，请检查文件";active=read_route();}
-        }
-    }
 }
 static void select_skin(int n){
     current=picture(n);
@@ -72,16 +52,29 @@ static int manage(int selected,int vol){
         }
     }
 }
-int main(void){
+int main(int argc,char **argv){
     lcdMainOnTop();
     videoSetModeSub(MODE_5_2D);
     vramSetBankC(VRAM_C_SUB_BG);
     lower=bgGetGfxPtr(bgInitSub(3,BgType_Bmp16,BgSize_B16_256x256,0,0));
     videoSetMode(MODE_FB0);vramSetBankA(VRAM_A_LCD);
     int mounted=fatInitDefault();
-    int vol=0,ini=0,row=0,sel=0,value[4]={0};
-    const char *status="上下选项，左右调整";
     const char *drive[]={"fat:/","sd:/"};
+    struct stat st1,st2;
+    int vol=mounted?origin(argc>0&&argv?argv[0]:NULL,
+        !stat("fat:/_gba",&st1),!stat("sd:/_gba",&st2)):-1;
+    if(vol<0){
+        header("GBA HUB","PEARL  0.7");
+        label(12,68,"无法确认启动卡，已停止写入",ink);
+        label(12,92,"请从目标卡菜单直接启动",muted);
+        footer("按 B 退出",0,"");
+        show();
+        do{swiWaitForVBlank();scanKeys();}while(!(keysDown()&KEY_B));
+        return 0;
+    }
+    int active=vol?sd_active():read_route(),candidate=active<0?0:active;
+    int ini=active>0,row=1,sel=0,value[4]={0};
+    const char *status="左右选择运行器，按 A 保存";
     char cfg[96],bmp[96];
     int reload=1,valid=0,lastvol=-1;
     while(1){
@@ -100,7 +93,12 @@ int main(void){
         if(row==6&&!current)status=sel<0?"列表为空，按 Y 恢复":"图片格式不支持";
         preview(sel,0);
         int dirty=row>=2&&row<=5&&valid&&field[row-2].value!=value[row-2];
-        settings(row,vol,ini,sel,valid,value,dirty,0,status);
+        if(row==1&&active>=0&&candidate!=active){
+            if(vol&&candidate==0&&!bios_ready())status="需要有效的 GBA BIOS";
+            else if(!(vol?executable(candidate?SD_TWO:SD_OFF):present(candidate)))
+                status="运行器缺失或无效";
+        }
+        settings(row,vol,ini,candidate,valid,value,row==1?candidate!=active:dirty,active,status);
         show();
         unsigned key;
         do{swiWaitForVBlank();scanKeys();key=keysDown();}while(!key);
@@ -115,16 +113,22 @@ int main(void){
             if(mkdir(home,0777)&&errno!=EEXIST){status="无法创建边框目录";continue;}
             sel=manage(sel,vol);status="左右预览，按 A 应用";continue;
         }
-        if((key&KEY_X)&&!vol&&mounted){pico_menu();reload=1;status="已重新读取配置";continue;}
         if(key&(KEY_UP|KEY_DOWN)){
-            int end=ini?6:7;
-            row=(row+(key&KEY_UP?end-1:1))%end;
+            int end=ini?5:6;
+            row=(row-1+(key&KEY_UP?end-1:1))%end+1;
+            if(active>=0)candidate=active;
+            ini=candidate>0;
             reload=1;status="左右调整，按 A 保存当前项";continue;
         }
         if(key&(KEY_L|KEY_R|KEY_LEFT|KEY_RIGHT)){
             int dir=key&(KEY_LEFT|KEY_L)?-1:1;
-            if(row==0){vol^=1;reload=1;}
-            else if(row==1){ini^=1;reload=1;}
+            if(row==1){
+                int n=vol||active<0?2:3;
+                candidate=(candidate+n+dir)%n;
+                if(active<0){ini=candidate>0;reload=1;}
+                status=active<0?"仅编辑配置，不能切换":"左右选择运行器，按 A 保存";
+                continue;
+            }
             else if(row==6)sel=step_skin(sel,dir);
             else if(value[row-2]>=0){
                 int c=count(ini,row-2);
@@ -133,7 +137,17 @@ int main(void){
             status="左右调整，按 A 保存当前项";continue;
         }
         if(key&KEY_A){
-            if(row<2||!valid){status="请选择要修改的配置项";continue;}
+            if(row==1){
+                if(active<0){status="仅编辑配置，不能切换";continue;}
+                if(candidate==active){status="已是当前运行器";continue;}
+                int ok=vol?switch_sd(active,candidate):set_route(candidate);
+                active=vol?sd_active():read_route();
+                candidate=active<0?0:active;
+                ini=candidate>0;reload=1;
+                status=ok?"已保存，请重开游戏菜单":"切换失败，请检查文件";
+                continue;
+            }
+            if(!valid){status="请选择要修改的配置项";continue;}
             if(row==6&&field[3].value!=0){status="请先将边框模式保存为统一";continue;}
             if(row!=6&&value[row-2]<0){status="不支持此项";continue;}
             int ok=same(cfg,raw,strlen(raw));

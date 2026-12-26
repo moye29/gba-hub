@@ -77,9 +77,7 @@ static int read_route(void){
 static unsigned le32(const unsigned char *p){
     return p[0]|(unsigned)p[1]<<8|(unsigned)p[2]<<16|(unsigned)p[3]<<24;
 }
-static int present(int id){
-    char file[96];
-    sprintf(file,"fat:%s",routes[id]);
+static int executable(const char *file){
     unsigned char h[64];
     FILE *f=fopen(file,"rb");if(!f)return 0;
     int ok=fread(h,1,sizeof h,f)==sizeof h&&!fseek(f,0,SEEK_END);
@@ -90,6 +88,11 @@ static int present(int id){
         if(off<512||off>=(unsigned long)n||!size||size>(unsigned long)n-off)return 0;
     }
     return 1;
+}
+static int present(int id){
+    char file[96];
+    sprintf(file,"fat:%s",routes[id]);
+    return executable(file);
 }
 static int set_route(int id){
     if(id<0||id>2||route()<0||!present(id)||!same(PICO_CFG,launcher,strlen(launcher)))return 0;

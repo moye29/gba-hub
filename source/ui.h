@@ -70,8 +70,8 @@ static void preview(int n,int pico){
     label(128-width(hint)/2,129,hint,paper);
     memcpy(screen,panel,sizeof panel);
 }
-static void settings(int row,int vol,int ini,int sel,int valid,const int *values,int dirty,int confirm,const char *status){
-    (void)sel;
+static void settings(int row,int vol,int ini,int sel,int valid,const int *values,int dirty,int active,const char *status){
+    const char *nameset[]={"GBARunner3","Runner2 ARM9","Runner2 ARM7"};
     const char *keys[]={"显示屏幕","色彩校正","跳过 GBA 标志","边框模式"};
     const char *colors[]={"GB Micro","初代 GBA","亮屏 GBA SP"};
     const char *mode[]={"统一","关闭","按游戏"};
@@ -89,9 +89,9 @@ static void settings(int row,int vol,int ini,int sel,int valid,const int *values
         }
         memcpy(screen,panel,sizeof panel);
     }
-    header("GBA HUB   设置","PEARL  0.6.1");
-    item(25,"存储卡",vol?"主机 SD 卡":"烧录卡",row==0,0);
-    item(43,"编辑配置",ini?"GBARunner2":"GBARunner3",row==1,0);
+    header("GBA HUB   设置","PEARL  0.7");
+    item(25,"当前设备",vol?"机身 SD":active<0?"烧录卡":"DSpico",0,0);
+    item(43,active<0?"编辑配置":"运行内核",vol&&sel?"GBARunner2":nameset[sel],row==1,row==1&&dirty);
     for(int i=0;i<4;i++){
         int v=values[i];
         const char *s=v<0?"--":i==0?(v?"下屏":"上屏"):ini||i==2?(v?"开":"关"):i==1?colors[v]:mode[v];
@@ -102,17 +102,9 @@ static void settings(int row,int vol,int ini,int sel,int valid,const int *values
         snprintf(border,sizeof border,"%s  %02d/%02d",current_title,slot,slots);
         item(133,"选择边框",border,row==6,0);
     }
-    footer(!valid&&!confirm?"配置未找到或格式不支持":status,confirm,row==6?"左右预览  A 应用  Y 管理  B 退出":vol?"左右调整   A 保存   B 退出":"A 保存   B 退出   X 默认运行器");
+    footer(row==1?(active<0?"仅编辑配置，不能切换":status):!valid?"配置未找到或格式不支持":status,0,
+           row==6?"左右预览  A 应用  Y 管理  B 退出":row==1&&dirty&&active>=0?"A 切换   上下取消   B 退出":"左右调整   A 保存   B 退出");
 }
-static void picopage(int active,int sel,int confirm,const char *msg,const int *found){
-    const char *r[]={"Runner3","Runner2 ARM9","Runner2 ARM7"};
-    header("默认运行器","DSpico");
-    label(12,31,"当前",muted);label(57,31,active<0?"无法识别":r[active],ink);
-    for(int j=0;j<3;j++)item(53+j*22,r[j],found[j]?"已找到":"未找到",sel==j,0);
-    label(12,126,"保存后请重新启动 Pico 菜单",muted);
-    footer(msg,confirm,"上下选择   A 切换   B 返回");
-}
-
 static void library_page(int hidden,int custom,int n,int size,int confirm,const char *msg,int vol){
     header("边框管理",vol?"主机 SD 卡":"烧录卡");
     char num[24];snprintf(num,sizeof num,"%02d / %02d",n,size);
