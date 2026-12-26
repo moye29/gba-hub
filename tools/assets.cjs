@@ -1,15 +1,23 @@
 const fs=require('node:fs'),z=require('node:zlib'),assert=require('node:assert/strict')
 const data=require('./frames.json')
-const names=["Pearl","Snow","Ivory","Silver","Ink","Porcelain","Graphite","Champagne","Midnight","Classic","Walnut"]
+const names=["Obsidian","Pearl","Snow","Ivory","Ink","Porcelain","Graphite","Champagne","Midnight","Classic","Walnut"]
 assert.equal(data.length,names.length)
 assert.equal(new Set(data).size,data.length)
-const output=data.map(s=>{
+const output=data.map((s,k)=>{
  const b=z.inflateSync(Buffer.from(s,'base64'))
  assert.equal(b.length,50230)
  assert.equal(b.toString('ascii',0,2),'BM')
  for(const [offset,val] of [[10,1078],[18,256],[22,192],[28,8],[30,0]])assert.equal(b.readUInt32LE(offset),val)
  for(let y=0;y<192;y++)for(let x=0;x<256;x++)
   assert.equal(b[1078+y*256+x]===0,x>=8&&x<248&&y>=16&&y<176)
+ if(k===0){
+  for(const [index,shade] of [[1,8],[2,24]])
+   assert.deepEqual([...b.subarray(54+index*4,57+index*4)],[shade,shade,shade])
+  for(let y=0;y<192;y++)for(let x=0;x<256;x++){
+   const v=b[1078+y*256+x]
+   if(v)assert.equal(v,x>=7&&x<=248&&y>=15&&y<=176?2:1)
+  }
+ }
  return '{'+b.join(',')+'}'
 })
 fs.writeFileSync('source/frames.h','#define FRAME_COUNT '+data.length+'\nstatic const char *const names[]={'+names.map(n=>JSON.stringify(n)).join(',')+'};\nstatic const unsigned char frames[FRAME_COUNT][50230]={\n'+output.join(',\n')+'\n};\n')

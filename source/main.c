@@ -7,6 +7,38 @@
 #include <errno.h>
 
 #include "device.h"
+#include "return.h"
+
+// SD-only VRAM handoff as in Hall, based on Chishm and WinterMute's
+// nds_loader_arm9 (GPL v2+). Menu launches retain the host's exit stub.
+static void return_hall(const char *state){
+    static uint32_t code[LOADER_BYTES/4];
+    struct stat st;
+    if(!isDSiMode()||stat(HALL_APP,&st)||st.st_ino<2||!executable(HALL_APP))return;
+    FILE *fp=fopen(HALL_APP,"rb");
+    if(!fp)return;
+    int ok=hall_loader(fp,code);
+    if(fclose(fp)||!ok)return;
+    unsigned char args[96]=HALL_APP;
+    size_t n=sizeof HALL_APP+strlen(state)+1;
+    if(n>=sizeof args)return;
+    memcpy(args+sizeof HALL_APP,state,strlen(state)+1);
+    irqDisable(IRQ_ALL);
+    vramSetBankC(VRAM_C_LCD);
+    volatile uint32_t *p=(volatile uint32_t*)0x06840000;
+    for(unsigned i=0;i<0x6488/4;i++)p[i]=i<LOADER_BYTES/4?code[i]:0;
+    p[1]=st.st_ino;p[2]=1;p[3]=1;p[4]=0x6488;p[5]=n;p[7]=1;p[8]=1;
+    volatile uint16_t *a=(volatile uint16_t*)0x06846488;
+    for(unsigned i=0;i<n;i+=2)a[i/2]=args[i]|(args[i+1]<<8);
+    vramSetBankC(VRAM_C_ARM7_0x06000000);
+    REG_EXMEMCNT|=ARM7_OWNS_ROM|ARM7_OWNS_CARD;
+    *(volatile uint32_t*)0x02fffffc=0;
+    *(volatile uint32_t*)0x02fffe04=0xe59ff018;
+    *(volatile uint32_t*)0x02fffe24=0x02fffe04;
+    DC_FlushAll();
+    resetARM7(0x06000000);
+    swiSoftReset();
+}
 #include "ui.h"
 #include "skins.h"
 static unsigned short *lower;
@@ -64,7 +96,7 @@ int main(int argc,char **argv){
     int vol=mounted?origin(argc>0&&argv?argv[0]:NULL,
         !stat("fat:/_gba",&st1),!stat("sd:/_gba",&st2)):-1;
     if(vol<0){
-        header("GBA HUB","PEARL  0.7");
+        header("GBA HUB","PEARL  0.8");
         label(12,68,"无法确认启动卡，已停止写入",ink);
         label(12,92,"请从目标卡菜单直接启动",muted);
         footer("按 B 退出",0,"");
@@ -72,6 +104,8 @@ int main(int argc,char **argv){
         do{swiWaitForVBlank();scanKeys();}while(!(keysDown()&KEY_B));
         return 0;
     }
+    char state[40];
+    int from_hall=hall_request(vol,argc,argv,state);
     int active=vol?sd_active():read_route(),candidate=active<0?0:active;
     int ini=active>0,row=1,sel=0,value[4]={0};
     const char *status="左右选择运行器，按 A 保存";
@@ -103,6 +137,13 @@ int main(int argc,char **argv){
         unsigned key;
         do{swiWaitForVBlank();scanKeys();key=keysDown();}while(!key);
         if(key&KEY_B){
+            if(from_hall){
+                do{swiWaitForVBlank();scanKeys();}while(keysHeld()&KEY_B);
+                return_hall(state);
+                from_hall=0;
+                status="大厅不可用，再按 B 退出";
+                continue;
+            }
             swiWaitForVBlank();
             memset(VRAM_A,0,sizeof screen);
             memset(lower,0,sizeof panel);

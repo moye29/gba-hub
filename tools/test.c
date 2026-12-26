@@ -25,9 +25,28 @@ static void pico_test(void){
 }
 #include "../source/frames.h"
 #include "../source/skins.h"
+#include "../source/return.h"
+static void test_return(void){
+    char *args[]={"sd:/GBAHub.nds","gba-hall-v1:1:511"};
+    char result[40];
+    assert(hall_request(1,2,args,result)&&!strcmp(result,"hub-return:1:511"));
+    assert(!hall_request(1,1,args,result)&&!hall_request(0,2,args,result));
+    args[0]="fat:/GBAHub.nds";assert(!hall_request(1,2,args,result));
+    args[0]="sd:/GBAHub.nds";
+    args[1]="gba-hall-v1:0:0";assert(hall_request(1,2,args,result)&&!strcmp(result,"hub-return:0:0"));
+    args[1]="gba-hall-v1:0:512";assert(!hall_request(1,2,args,result));
+    args[1]="gba-hall-v1:1:2x";assert(!hall_request(1,2,args,result));
+    static uint32_t buf[LOADER_BYTES/4];
+    FILE *f=tmpfile();assert(f&&!hall_loader(f,buf));fclose(f);
+    puts("Hall, normal menu, wrong card and invalid return cases passed");
+}
 static void test_skins(void){
+    test_return();
     discover("fat:/");
     assert(total==FRAME_COUNT && visible==total);
+    assert(step_skin(-1,1)==0&&!strcmp(names[0],"Obsidian"));
+    assert(set_hidden(0)&&step_skin(-1,1)==1&&set_hidden(0));
+    assert(savefile("fat:/_gba/border.bmp",frames[2],50230));
     for(int i=0;i<total;i++)assert(set_hidden(i));
     discover("fat:/");
     assert(!visible&&step_skin(0,1)==-1&&picture(-1)==NULL);
@@ -48,6 +67,7 @@ static void test_skins(void){
     assert(savefile(legacy,"old",3));
     discover("fat:/");
     assert(total==FRAME_COUNT&&visible==1&&same(legacy,"old",3));
+    assert(same("fat:/_gba/border.bmp",frames[2],50230));
     discover("sd:/");
     assert(visible==FRAME_COUNT&&total==FRAME_COUNT);
     puts("Skin import, invalid BMP, hide, restore, direct deletion, legacy isolation and card isolation passed");
