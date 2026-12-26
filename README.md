@@ -1,8 +1,18 @@
-# GBA Hub · Pearl 0.6.1
+# GBA Hub · Pearl 0.7
 
-内置 06 Porcelain、07 Graphite、08 Champagne、09 Midnight、10 Classic、11 Walnut。原五款和快捷键不变。只需替换 GBAHub.nds，无需复制图片。选择 GBARunner3，将边框模式设置为统一并按 A 保存，在选择边框行左右切换，按一次 A 写入。序号表示预览位置，不代表已加载的卡上图片。
+同一份 GBAHub.nds 可放在 DSpico 和 DSi 机身 SD 卡根目录。只管理启动所在的卡。支持方向键调整、A 保存当前项、B 退出。启动路径不明且两卡都具备 _gba 时停止写入。请提前备份 _gba、_pico/settings.json 和存档。
 
-GitHub Actions 中下载对应提交的构建产物，解压后将 GBAHub.nds 放在测试卡。首次验证用备份卡。无需替换 _picoboot.nds 或 BOOT.NDS。
+## 切换内核
+
+在「运行内核」行左右选择，按 A 保存。上下移走会取消未确认的内核选择。保存后重新打开游戏菜单。原来的 X 页已合并进主界面。无法识别启动关联时只编辑配置。
+
+| 启动来源 | 切换方式 |
+| --- | --- |
+| DSpico 的 Pico Launcher | 修改 fat:/_pico/settings.json 中 fileAssociations.gba.appPath。可选 /_gba/GBARunner3.nds 和 /_nds/GBARunner2_arm9dldi_ds.nds、/_nds/GBARunner2_arm7dldi_ds.nds。 |
+| 机身 TWiLight Menu++ 27.25.1 默认 GBA 规则 | Runner2 保留 sd:/_nds/GBARunner2_arm7dldi_dsi.nds。Runner3 在 sd:/_nds/TWiLightMenu/emulators/ 目录切换 GBARunner3.nds 和 GBARunner3.nds.hub-off。两者同时存在时拒绝覆盖。 |
+| 适配后的机身游戏大厅 | Y 或点 Y Hub 启动根目录 GBAHub.nds。大厅与 TWiLight 共用 Runner3 文件状态。原版大厅固定使用 Runner2，单独更新 Hub 不会升级大厅。 |
+
+请自行准备兼容的运行器及配置。机身启用 Runner3 需要 _gba/bios.bin（16 KiB）。Hub 只检查文件结构和大小，无法保证运行效果。更改过 config.gba.ini 的机身、其他启动器和 R4 尚未验证。先用无重要进度的游戏测试两个入口，尚未验证跨内核存档互通。
 
 ## 自定义边框管理（GBARunner3）
 
@@ -17,25 +27,12 @@ GitHub Actions 中下载对应提交的构建产物，解压后将 GBAHub.nds �
 压缩包内 Preview.png 左列为设置，右列为边框管理。内置 Fusion Pixel Font 12px 简体中文界面字形，授权见 LICENSE-OFL.txt。上屏深色区域为游戏占位，文字不写入边框。方向键操作，不支持触控。
 首次打开检查中文字形、上下屏方向及选项是否完整，再进行写入。色彩选项和跳过开机动画由相应 Runner 读取。
 
-## 一次性实机测试
-
-只需最新 GBAHub.nds。测试前复制 _pico/settings.json、_gba 和要试的游戏存档到电脑。使用一款无重要进度的游戏。
-1. 在 Pico Launcher 启动 GBAHub.nds，选烧录卡和编辑配置 GBARunner3，将显示屏幕设为下屏，按一次 A。跳过动画与色彩同理。边框模式保存为统一后，在选择边框行选 Pearl 并保存。退出重进确认。
-2. 在 Pico Launcher 打开测试游戏检查上下屏与边框。回 Hub 按 X，核对当前运行器和文件状态。选 Runner2 ARM9，按两次 A。B 回主页面，B 退出。重新启动 Pico Launcher 再打开同一游戏。若退出不被支持，等写入完成后关机重开。
-3. 若 Runner2 显示文件选择器，请记录能否手动选游戏。若黑屏，重启后用同一工具切回 Runner3，或另试 ARM7。最后恢复 Runner3，并核对其他模拟器关联未变。Runner2/3 存档互通性未验证。
-4. 若无法进入工具，先备份卡上现状，将最初的 settings.json 复制回 _pico。工具首次修改的备份是 _pico/settings.json.hub-bak。直接恢复整份可能覆盖后续修改，优先在工具中只切回 Runner3。
-
-## 默认启动关联
-
-仅 fat:/ 上按 X 修改 Pico Launcher 的 fileAssociations.gba.appPath。支持 /_gba/GBARunner3.nds 和 /_nds/GBARunner2_arm9dldi_ds.nds、/_nds/GBARunner2_arm7dldi_ds.nds。保留可选 fat: 前缀。只支持已知路径与简单 JSON，不创建新关联。found 表示文件存在且两个处理器的代码段在文件范围内，不保证能运行。不会安装运行器。R4 Wood 和主机 TWiLight 暂不切换默认运行器。
-
 ## 按键
 
 - 上下选行，左右或 L/R 改当前值。A 单次确认单项写入，换行会放弃尚未确认的修改。B 取消或尝试退出，能否免重启返回取决于启动菜单。
-- Card 选择 fat:/（烧录卡）或 sd:/（主机卡），仅显示当前环境有权限读取的设置。Edit 只选择编辑对象，不会改实际启动关联。
 - Screen 设置 top 或 bottom，Runner2 对应 useBottomScreen。Color 对应色彩校正：GB Micro (OXY-001)、初代 GBA (AGB-001)、亮屏 GBA SP (AGS-101)，Runner2 为开关。Skip intro 只控制 GBA BIOS 标志，不控制 GBARunner3 自己的启动 Logo。单游戏配置可能覆盖全局。
 - Runner3 在 Border 选 default 后保存，再到 BMP 选图并保存。none 关闭，game 使用已安装的游戏专属图。Runner2 仅开关已有 frame，不直接使用 BMP。
-- 只支持已有的 /_gba/GBARunner3.json 与 /_gba/gbarunner2.ini 常见结构。未识别格式或缺少字段时不创建配置。Runner3 支持 runSettings 和 displaySettings 两组简单字段，Runner2 支持单个 emulation 节。下屏显示中文，橙点代表当前行有未保存改动。上屏始终演示候选边框，不读取现有自定义图片。实际显示取决于运行器与边框模式。
+- 只支持已有的 /_gba/GBARunner3.json 与 /_gba/gbarunner2.ini 常见结构。未识别格式或缺少字段时不创建配置。Runner3 支持 runSettings 和 displaySettings 两组简单字段，Runner2 支持emulation 节及其后的可选 input 节（保留按键映射）。下屏显示中文，橙点代表当前行有未保存改动。上屏始终演示候选边框，不读取现有自定义图片。实际显示取决于运行器与边框模式。
 
 ## 恢复
 

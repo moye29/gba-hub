@@ -43,3 +43,7 @@ v0.4 DSpico 实测边框与上下屏生效、B 退出有瞬间花屏。v0.5 改�
 
 ## v0.6.1 取消回收站
 构建 2d1f51c43f804847bcc9f470b1db9e63a02ffbbb https://github.com/moye29/gba-hub/actions/runs/51909683738/artifacts/17896708816 。管理页确认后自定义 BMP 直接永久删除，内置款在 skins 顶层用隐藏标记，旧 trash 不读不改。已通过模拟测试和编译，未实机测试。
+
+## Pearl 0.7 双卡
+构建 26ac545ef944d433f2b863564d87789d7fd85fa0 https://github.com/moye29/gba-hub/actions/runs/51930992272/artifacts/17905701319 。Hub SHA256 1f52465ef425fc0f1f147e260034514c6473600715d60942c25a4a997a36359d。主机模拟测试、预览和云编译通过。已部署两卡并回读。机身 Runner2、Pico Runner3，保持原关联。未实机验收。
+大厅为单独的本地配套工程，工作区 work/hall.c、embed.s、loader.bin 和 build-hall.ps1，从工作区根目录构建。原件与配置备份在 backup-v070。请勿提交卡片数据或 loader。原大厅 SHA256 前缀 6BB3025F，新版 F5873060。下一步用大厅 Y 打开 Hub，机身 2→3→2，分别检查大厅直接传参、TWiLight 选择、按键、上下屏与边框。DSpico 独立测试 ARM9/ARM7 并恢复 3。若机身切回失败，在电脑将 emulators/GBARunner3.nds 改回 GBARunner3.nds.hub-off（不要覆盖同名文件），必要时从备份还原大厅和两个 Hub 入口至升级前状态。
