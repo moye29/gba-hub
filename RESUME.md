@@ -1,7 +1,7 @@
 # GBA Hub 开发断点
 
-目标为 moye29/gba-hub 私有仓库，通过 GitHub Actions 编译，不在 Windows 安装 SDK。
-恢复时先看 git status、git log -3、本文件和远端最近一次构建。先确认远端仓库为 private。
+目标为 moye29/gba-hub 仓库，通过 GitHub Actions 编译，不在 Windows 安装 SDK。
+恢复时先看 git status、git log -3、本文件和远端最近一次构建。只提交可公开的源码和说明。
 每个可验证阶段更新本文件并提交，记录最后一次成功构建及尚未验证的功能。中断的构建从同一提交重跑。禁止提交用户配置、ROM、BIOS、存档。
 
 C0 已记录需求。C1 计划实现 Pearl 系列实机预览、GBARunner3 边框应用与备份。尚未编译。
@@ -50,3 +50,6 @@ v0.4 DSpico 实测边框与上下屏生效、B 退出有瞬间花屏。v0.5 改�
 
 ## 0.8 来源返回和 Obsidian
 0.7 实机确认机身切换、边框生效。0.8 云构建 74b457ef3a9abbcd54da1e5b7773f29975a7bf7b，Actions 52004577028。安装必须用完整双卡包，云产物仅含 Hub。配套大厅位于工作区 work/hall.c，旧版 work/hall-v07.c。大厅 SHA256 前缀 6086FB35，Hub FED1DA2B。工作区 outputs/GBAHub-0.8-DualCard.zip 已解包校验。未写卡，等待实机统一回归。配套大厅必须保留 SD-30 加载器，CRC 校验用于匹配版本。测试清单见包内 README.txt。
+
+## v0.8 发布
+用户已确认 0.8 实机验证通过。公开分发使用已验证的程序，构建与配套大厅说明见 BUILD.md。不要将卡片数据或个人信息加入仓库。
