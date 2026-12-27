@@ -1,0 +1,26 @@
+name: Publish verified v0.8
+on:
+  push:
+    branches: [release/verified-08]
+permissions:
+  contents: write
+concurrency: publish-verified-08
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '846ecb23540b441ae043a0516cc4046fb844683f2cfe54cd8e5855228453ae0d  GBAHub-v0.8.zip' | sha256sum -c -
+          unzip -t GBAHub-v0.8.zip
+          gh api --paginate repos/{owner}/{repo}/releases --jq '.[]|[.tag_name,.name,.draft]|@tsv' > /tmp/versions
+          if grep -Ei '0\.8' /tmp/versions; then exit 0; fi
+          gh api repos/{owner}/{repo}/git/matching-refs/tags/v0.8 --jq 'length' > /tmp/tags
+          test "$(cat /tmp/tags)" = 0
+          gh release create v0.8 GBAHub-v0.8.zip --target 3e1563aa446ef751b49f171aa8b5455527876ccf --title 'GBA Hub v0.8' --notes-file notes.md
+          gh release view v0.8 --json url,isDraft,assets
