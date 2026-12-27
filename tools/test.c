@@ -1,6 +1,7 @@
 #include <assert.h>
 #include "../source/storage.h"
 #include "../source/pico.h"
+#include "../source/migration.h"
 static void pico_test(void){
     const char *j="{\"fileAssociations\":{\"nes\":{\"appPath\":\"unrelated\"},\"gba\":{\"appPath\":\"/_gba/GBARunner3.nds\"}},\"dark\":false,\"name\":\"测试\\\".gba\"}";
     assert(!mkdir("fat:",0700)&&!mkdir("fat:/_pico",0700)&&!mkdir("fat:/_nds",0700)&&!mkdir("fat:/_gba",0700));
@@ -14,6 +15,27 @@ static void pico_test(void){
     }
     assert(set_route(1)&&read_route()==1&&set_route(2)&&set_route(0));
     assert(same(PICO_CFG,j,strlen(j))&&same(PICO_CFG ".hub-bak",j,strlen(j)));
+    assert(migrate(0,1)==-2);
+    assert(folder_ok("fat:/_gba/hub09"));
+    for(int i=0;i<3;i++){
+        char file[96];sprintf(file,"fat:%s",subroutes[i]);
+        assert(savefile(file,bin,sizeof bin));
+    }
+    assert(folder_ok("fat:/中")&&folder_ok("fat:/中/sub"));
+    const char *a="fat:/中/A.1.sav",*b="fat:/中/saves/A.1.sav";
+    assert(savefile("fat:/中/A.1.gba","abc",3)&&savefile("fat:/中/sub/B.GBA","b",1));
+    assert(savefile("fat:/中/unrelated.sav","x",1));
+    assert(savefile(a,"ABC",3)&&folder_ok("fat:/中/saves")&&savefile(b,"XYZ",3));
+    assert(migrate(0,1)==-1&&same(a,"ABC",3)&&same(b,"XYZ",3)&&missing(ARCHIVE));
+    assert(!remove(b)&&savefile("fat:/中/saves/A.1.sav.hub-new","!",1));
+    assert(!migrate(0,1)&&same(a,"ABC",3)&&missing(b)&&!submode);
+    assert(!remove("fat:/中/saves/A.1.sav.hub-new"));
+    assert(migrate(0,1)==1&&missing(a)&&same(b,"ABC",3)&&submode);
+    assert(same(ARCHIVE "/0002/0001.bak","ABC",3)&&filekind("fat:/中/sub/saves")==2);
+    assert(set_route(1)&&submode&&set_route(2)&&submode&&set_route(0)&&submode);
+    assert(savefile(a,"ABC",3)&&migrate(0,0)==1&&missing(b)&&same(a,"ABC",3)&&!submode);
+    assert(same("fat:/中/unrelated.sav","x",1)&&same(PICO_CFG,j,strlen(j)));
+    puts("Migration round trip, conflict, interruption, backup and nested paths passed");
     assert(savefile(PICO_CFG,"{}",2)&&!set_route(1)&&same(PICO_CFG,"{}",2));
     strcpy(launcher,"{\"fileAssociations\":{\"gba\":{\"appPath\":\"fat:/_gba/GBARunner3.nds\"}}}");
     assert(route()==0);
@@ -119,4 +141,3 @@ int main(void){
     assert(!savefile("cfg",j,strlen(j))&&same("cfg",i,strlen(i)));
     puts("Config round trips, original backup and interrupted write checks passed");
 }
-

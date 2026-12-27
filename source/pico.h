@@ -2,6 +2,8 @@
 #include "storage.h"
 #define PICO_CFG "fat:/_pico/settings.json"
 static const char *routes[]={"/_gba/GBARunner3.nds","/_nds/GBARunner2_arm9dldi_ds.nds","/_nds/GBARunner2_arm7dldi_ds.nds"};
+static const char *subroutes[]={"/_gba/hub09/r3.nds","/_gba/hub09/r9.nds","/_gba/hub09/r7.nds"};
+static int submode;
 static char launcher[LIMIT+64],patch[LIMIT+64];
 static int route_at,route_len,route_seen;
 static char *string_end(char *p,int key){
@@ -60,10 +62,11 @@ static int route(void){
     route_seen=0;
     char *e=scan_json(ws(launcher),0,0);
     if(!e||*ws(e)||route_seen!=7)return -1;
-    for(int i=0;i<3;i++){
+    for(int sub=0;sub<2;sub++)for(int i=0;i<3;i++){
+        const char *path=sub?subroutes[i]:routes[i];
         char *a=launcher+route_at;
         int prefix=!strncmp(a,"fat:",4)?4:0;
-        if((int)strlen(routes[i])+prefix==route_len&&!memcmp(a+prefix,routes[i],route_len-prefix))return i;
+        if((int)strlen(path)+prefix==route_len&&!memcmp(a+prefix,path,route_len-prefix)){submode=sub;return i;}
     }
     return -1;
 }
@@ -89,16 +92,18 @@ static int executable(const char *file){
     }
     return 1;
 }
-static int present(int id){
+static int available(int id,int sub){
     char file[96];
-    sprintf(file,"fat:%s",routes[id]);
+    sprintf(file,"fat:%s",sub?subroutes[id]:routes[id]);
     return executable(file);
 }
-static int set_route(int id){
-    if(id<0||id>2||route()<0||!present(id)||!same(PICO_CFG,launcher,strlen(launcher)))return 0;
+static int present(int id){return available(id,submode);}
+static int set_path(int id,int sub){
+    if(id<0||id>2||route()<0||!available(id,sub)||!same(PICO_CFG,launcher,strlen(launcher)))return 0;
     int prefix=!strncmp(launcher+route_at,"fat:",4)?4:0;
     memcpy(patch,launcher,route_at+prefix);
-    strcpy(patch+route_at+prefix,routes[id]);
+    strcpy(patch+route_at+prefix,sub?subroutes[id]:routes[id]);
     strcat(patch,launcher+route_at+route_len);
-    return savefile(PICO_CFG,patch,strlen(patch))&&read_route()==id;
+    return savefile(PICO_CFG,patch,strlen(patch))&&read_route()==id&&submode==sub;
 }
+static int set_route(int id){return set_path(id,submode);}

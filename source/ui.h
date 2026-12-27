@@ -89,7 +89,7 @@ static void settings(int row,int vol,int ini,int sel,int valid,const int *values
         }
         memcpy(screen,panel,sizeof panel);
     }
-    header("GBA HUB   设置","PEARL  0.8");
+    header("GBA HUB   设置","PEARL  0.9");
     item(25,"当前设备",vol?"机身 SD":active<0?"烧录卡":"DSpico",0,0);
     item(43,active<0?"编辑配置":"运行内核",vol&&sel?"GBARunner2":nameset[sel],row==1,row==1&&dirty);
     for(int i=0;i<4;i++){
@@ -103,7 +103,7 @@ static void settings(int row,int vol,int ini,int sel,int valid,const int *values
         item(133,"选择边框",border,row==6,0);
     }
     footer(row==1?(active<0?"仅编辑配置，不能切换":status):!valid?"配置未找到或格式不支持":status,0,
-           row==6?"左右预览  A 应用  Y 管理  B 退出":row==1&&dirty&&active>=0?"A 切换   上下取消   B 退出":"左右调整   A 保存   B 退出");
+           !vol&&active>=0&&row==1&&!dirty?"左右选择  X 存档位置  B 退出":row==6?"左右预览  A 应用  Y 管理  B 退出":row==1&&dirty&&active>=0?"A 切换   上下取消   B 退出":"左右调整   A 保存   B 退出");
 }
 static void library_page(int hidden,int custom,int n,int size,int confirm,const char *msg,int vol){
     header("边框管理",vol?"主机 SD 卡":"烧录卡");

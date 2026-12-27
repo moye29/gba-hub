@@ -7,6 +7,7 @@
 #include <errno.h>
 
 #include "device.h"
+#include "migration.h"
 #include "return.h"
 
 // SD-only VRAM handoff as in Hall, based on Chishm and WinterMute's
@@ -84,6 +85,30 @@ static int manage(int selected,int vol){
         }
     }
 }
+static const char *storage_menu(int id){
+    int next=submode,confirm=0;
+    for(;;){
+        header("存档位置","DSpico");
+        item(32,"当前",submode?"saves 子目录":"游戏同目录",0,0);
+        item(55,"切换到",next?"saves 子目录":"游戏同目录",1,next!=submode);
+        label(12,84,"扫描本卡 GBA 游戏和存档",ink);
+        label(12,104,"先备份再迁移，冲突停止",ink);
+        label(12,124,"新增目录后请再次执行",muted);
+        footer(confirm?"确认备份和迁移？":"仅影响本卡三个运行器",confirm,"左右选择  A 继续  B 返回");
+        show();
+        unsigned k;
+        do{swiWaitForVBlank();scanKeys();k=keysDown();}while(!k);
+        if(k&KEY_B)return "已取消";
+        if(k&(KEY_LEFT|KEY_RIGHT)){next=!next;confirm=0;continue;}
+        if(!(k&KEY_A))continue;
+        if(!confirm){confirm=1;continue;}
+        footer("处理中，请勿关机",0,"");show();
+        int rc=migrate(id,next);
+        return rc==1?"完成，请重开菜单":rc==2?"已切换，旧副本待核对":
+          rc==-1?"存档冲突，未切换":rc==-2?"缺少配套运行器":
+          rc==-3?"路径或扫描异常":rc==-4?"请检查设置和备份":"失败，原存档已保留";
+    }
+}
 int main(int argc,char **argv){
     lcdMainOnTop();
     videoSetModeSub(MODE_5_2D);
@@ -96,7 +121,7 @@ int main(int argc,char **argv){
     int vol=mounted?origin(argc>0&&argv?argv[0]:NULL,
         !stat("fat:/_gba",&st1),!stat("sd:/_gba",&st2)):-1;
     if(vol<0){
-        header("GBA HUB","PEARL  0.8");
+        header("GBA HUB","PEARL  0.9");
         label(12,68,"无法确认启动卡，已停止写入",ink);
         label(12,92,"请从目标卡菜单直接启动",muted);
         footer("按 B 退出",0,"");
@@ -150,6 +175,11 @@ int main(int argc,char **argv){
             swiWaitForVBlank();
             return 0;
         }
+        if(!vol&&active>=0&&(key&KEY_X)){
+            status=storage_menu(active);
+            active=read_route();candidate=active<0?0:active;
+            row=1;ini=active>0;reload=1;continue;
+        }
         if(row==6&&(key&KEY_Y)&&mounted&&valid){
             if(mkdir(home,0777)&&errno!=EEXIST){status="无法创建边框目录";continue;}
             sel=manage(sel,vol);status="左右预览，按 A 应用";continue;
@@ -199,5 +229,3 @@ int main(int argc,char **argv){
         }
     }
 }
-
-
