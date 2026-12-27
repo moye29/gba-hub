@@ -1,16 +1,25 @@
-name: Runner source audit
+name: ARM path tests
 on: [push]
 permissions:
   contents: read
 jobs:
-  upstream:
+  emulate:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - run: |
-          for n in 3 2; do
-            git clone -q --recursive https://github.com/Gericom/GBARunner$n.git r$n
-            (cd r$n; ls -a; git log -1 --oneline; git grep -inE 'savePath|savPath|saveFilePath|saveFileName|\.sav"|createLoadSave' -- '*.cpp' '*.h' | head -50; cat .github/workflows/* | head -70)
+          sudo apt-get update -qq
+          sudo apt-get install -y binutils-arm-none-eabi
+          pip install unicorn==2.1.4
+          cd runner
+          for f in 3 9; do
+            def=TWO; base=0x168f8
+            if [ "$f" = 3 ]; then def=THREE; base=0x9e28; fi
+            cpp -P -D$def path.S | arm-none-eabi-as -o $f.o
+            arm-none-eabi-ld -e start -Ttext=$base --defsym=resume=0x16950 --defsym=resume2=0x9ec8 --defsym=alloc=0xd784 $f.o -o $f.elf
+            arm-none-eabi-objcopy -O binary -j .text $f.elf $f.bin
           done
-          ls r3/code
-          git -C r3 log --oneline -15
-          git -C r2 log --oneline -6
+          sha256sum *.bin
+          python check.py
