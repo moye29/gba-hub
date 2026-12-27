@@ -104,9 +104,35 @@ static int plan(int sub){
     }
     return 1;
 }
+static unsigned runner_crc(const char *path){
+    FILE *f=fopen(path,"rb");if(!f)return 0;
+    unsigned v=0xffffffffu;
+    size_t n;
+    while((n=fread(leftbuf,1,sizeof leftbuf,f))!=0){
+        for(size_t j=0;j<n;j++){
+            v^=leftbuf[j];
+            for(int k=0;k<8;k++)v=(v>>1)^((v&1)?0xedb88320u:0u);
+        }
+    }
+    int ok=feof(f)&&!ferror(f);
+    return fclose(f)||!ok?0:~v;
+}
+static int compatible(int id,int sub){
+    static const unsigned checks[2][3]={
+        {2087152549u,1430133904u,1811290622u},
+        {2097667299u,1961380892u,3415984472u}
+    };
+    char file[96];
+    snprintf(file,sizeof file,"fat:%s",sub?subroutes[id]:routes[id]);
+    return available(id,sub)&&runner_crc(file)==checks[sub][id];
+}
 static int migrate_impl(int id,int sub){
     if(id<0||id>2||read_route()!=id)return -4;
     for(int i=0;i<3;i++)if(!available(i,sub))return -2;
+#ifndef HUB_MOCK_RUNNERS
+    for(int i=0;i<3;i++)if(!compatible(i,sub))return -2;
+#endif
+    if(!missing(PICO_CFG ".hub-new")||!missing(PICO_CFG ".hub-prev"))return -4;
     if(!collect("fat:/",0)||!gamecount)return -3;
     int rc=plan(sub);if(rc!=1)return rc;
     if(!folder_ok(ARCHIVE))return 0;
@@ -140,6 +166,7 @@ static int migrate_impl(int id,int sub){
         if(!transfer(srcfile,dstfile,0))return 0;
     }
     if(!set_path(id,sub))return -4;
+    if(read_route()!=id||submode!=sub)return -4;
     i=0;
     for(Move *m=moves;m;m=m->next){
         if(!m->had)continue;

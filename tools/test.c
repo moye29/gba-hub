@@ -1,6 +1,7 @@
 #include <assert.h>
 #include "../source/storage.h"
 #include "../source/pico.h"
+#define HUB_MOCK_RUNNERS
 #include "../source/migration.h"
 static void pico_test(void){
     const char *j="{\"fileAssociations\":{\"nes\":{\"appPath\":\"unrelated\"},\"gba\":{\"appPath\":\"/_gba/GBARunner3.nds\"}},\"dark\":false,\"name\":\"测试\\\".gba\"}";
@@ -15,7 +16,8 @@ static void pico_test(void){
     }
     assert(set_route(1)&&read_route()==1&&set_route(2)&&set_route(0));
     assert(same(PICO_CFG,j,strlen(j))&&same(PICO_CFG ".hub-bak",j,strlen(j)));
-    assert(migrate(0,1)==-2);
+    assert(!compatible(0,0)&&migrate(0,1)==-2);
+    assert(savefile("crc","123456789",9)&&runner_crc("crc")==0xcbf43926u);
     assert(folder_ok("fat:/_gba/hub09"));
     for(int i=0;i<3;i++){
         char file[96];sprintf(file,"fat:%s",subroutes[i]);
@@ -35,6 +37,14 @@ static void pico_test(void){
     assert(set_route(1)&&submode&&set_route(2)&&submode&&set_route(0)&&submode);
     assert(savefile(a,"ABC",3)&&migrate(0,0)==1&&missing(b)&&same(a,"ABC",3)&&!submode);
     assert(same("fat:/中/unrelated.sav","x",1)&&same(PICO_CFG,j,strlen(j)));
+    assert(savefile("fat:/中/A.1.nds","n",1));
+    assert(migrate(0,1)==-1&&same(a,"ABC",3)&&!submode);
+    assert(!remove("fat:/中/A.1.nds"));
+    assert(savefile(PICO_CFG ".hub-prev","x",1)&&migrate(0,1)==-4);
+    assert(!remove(PICO_CFG ".hub-prev"));
+    assert(savefile("fat:/中/sub/B.sav",bin,sizeof bin));
+    assert(migrate(0,1)==1&&same("fat:/中/sub/saves/B.sav",bin,sizeof bin));
+    assert(migrate(0,0)==1&&same("fat:/中/sub/B.sav",bin,sizeof bin));
     puts("Migration round trip, conflict, interruption, backup and nested paths passed");
     assert(savefile(PICO_CFG,"{}",2)&&!set_route(1)&&same(PICO_CFG,"{}",2));
     strcpy(launcher,"{\"fileAssociations\":{\"gba\":{\"appPath\":\"fat:/_gba/GBARunner3.nds\"}}}");

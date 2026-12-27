@@ -105,7 +105,7 @@ static const char *storage_menu(int id){
         footer("处理中，请勿关机",0,"");show();
         int rc=migrate(id,next);
         return rc==1?"完成，请重开菜单":rc==2?"已切换，旧副本待核对":
-          rc==-1?"存档冲突，未切换":rc==-2?"缺少配套运行器":
+          rc==-1?"存档冲突，未切换":rc==-2?"运行器版本不匹配":
           rc==-3?"路径或扫描异常":rc==-4?"请检查设置和备份":"失败，原存档已保留";
     }
 }
@@ -211,7 +211,7 @@ int main(int argc,char **argv){
             if(row==1){
                 if(active<0){status="仅编辑配置，不能切换";continue;}
                 if(candidate==active){status="已是当前运行器";continue;}
-                int ok=vol?switch_sd(active,candidate):set_route(candidate);
+                int ok=vol?switch_sd(active,candidate):((!submode||compatible(candidate,1))&&set_route(candidate));
                 active=vol?sd_active():read_route();
                 candidate=active<0?0:active;
                 ini=candidate>0;reload=1;
