@@ -1,0 +1,16 @@
+name: Runner source audit
+on: [push]
+permissions:
+  contents: read
+jobs:
+  upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for n in 3 2; do
+            git clone -q --recursive https://github.com/Gericom/GBARunner$n.git r$n
+            (cd r$n; ls -a; git log -1 --oneline; git grep -inE 'savePath|savPath|saveFilePath|saveFileName|\.sav"|createLoadSave' -- '*.cpp' '*.h' | head -50; cat .github/workflows/* | head -70)
+          done
+          ls r3/code
+          git -C r3 log --oneline -15
+          git -C r2 log --oneline -6
