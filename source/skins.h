@@ -87,6 +87,29 @@ static const unsigned char *picture(int k){
     for(int y=16;y<176;y++)memset(b+1078+y*256+8,0,240);
     loaded=k;return b;
 }
+// The applied BMP is the identity. Never persist a list index or write on entry.
+static int initial_skin(const char *path){
+    int fallback=step_skin(-1,1);
+    if(!visible)return fallback;
+    FILE *f=fopen(path,"rb");
+    if(!f)return fallback;
+    unsigned char *applied=malloc(sizeof frames[0]);
+    int ok=applied&&fread(applied,1,sizeof frames[0],f)==sizeof frames[0]
+           &&fgetc(f)==EOF&&!ferror(f);
+    if(fclose(f))ok=0;
+    if(ok){
+        for(int k=0;k<total;k++){
+            if(skins[k].hidden)continue;
+            const unsigned char *b=picture(k);
+            if(b&&!memcmp(applied,b,sizeof frames[0])){
+                fallback=k;
+                break;
+            }
+        }
+    }
+    free(applied);
+    return fallback;
+}
 static int set_hidden(int k){
     if(k<0||k>=FRAME_COUNT)return 0;
     char a[192];

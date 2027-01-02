@@ -45,6 +45,14 @@ static void test_skins(void){
     discover("fat:/");
     assert(total==FRAME_COUNT && visible==total);
     assert(step_skin(-1,1)==0&&!strcmp(names[0],"Obsidian"));
+    const char *applied="fat:/_gba/active.bmp";
+    assert(initial_skin(applied)==0);
+    for(int i=0;i<FRAME_COUNT;i++){
+        assert(savefile(applied,frames[i],50230));
+        discover("fat:/");
+        assert(initial_skin(applied)==i&&same(applied,frames[i],50230));
+        assert(set_hidden(i)&&initial_skin(applied)==(i?0:1)&&set_hidden(i));
+    }
     assert(set_hidden(0)&&step_skin(-1,1)==1&&set_hidden(0));
     assert(savefile("fat:/_gba/border.bmp",frames[2],50230));
     for(int i=0;i<total;i++)assert(set_hidden(i));
@@ -58,6 +66,7 @@ static void test_skins(void){
     int k=FRAME_COUNT;
     assert(visible==3&&total==k+2&&step_skin(0,1)==k);
     assert(!strcmp(skins[k].title,"Retro")&&!memcmp(picture(k),frames[1],50230));
+    assert(savefile(applied,"bad",3)&&initial_skin(applied)==0);
     assert(!delete_custom(0)&&!delete_custom(total)&&!set_hidden(k));
     assert(!picture(k+1)&&delete_custom(k)&&missing(f));
     assert(total==k+1&&visible==2&&missing("fat:/_gba/skins/trash"));

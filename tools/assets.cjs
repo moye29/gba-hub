@@ -1,7 +1,20 @@
 const fs=require('node:fs'),z=require('node:zlib'),assert=require('node:assert/strict')
-const data=require('./frames.json')
-const names=["Obsidian","Pearl","Snow","Ivory","Ink","Porcelain","Graphite","Champagne","Midnight","Classic","Walnut"]
-assert.equal(data.length,names.length)
+const originals=require('./frames.json')
+const originalNames=["Obsidian","Pearl","Snow","Ivory","Ink","Porcelain","Graphite","Champagne","Midnight","Classic","Walnut"]
+assert.equal(originals.length,originalNames.length)
+const byName=new Map(originalNames.map((name,i)=>[name, originals[i]]))
+function solid(shade){
+ const b=z.inflateSync(Buffer.from(originals[0],'base64'))
+ b.fill(0,54,1078)
+ b.fill(shade,58,61)
+ for(let i=1078;i<b.length;i++)if(b[i])b[i]=1
+ return z.deflateSync(b).toString('base64')
+}
+byName.set('Black',solid(0))
+byName.set('White',solid(255))
+const names=['Obsidian','Black','Ink','Midnight','Graphite','Walnut','Classic','Champagne','Ivory','Porcelain','Pearl','Snow','White']
+assert.deepEqual(new Set(names),new Set(byName.keys()))
+const data=names.map(name=>byName.get(name))
 assert.equal(new Set(data).size,data.length)
 const output=data.map((s,k)=>{
  const b=z.inflateSync(Buffer.from(s,'base64'))

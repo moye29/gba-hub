@@ -121,7 +121,7 @@ int main(int argc,char **argv){
         }
         if(lastvol!=vol){
             discover(drive[vol]);
-            sel=step_skin(-1,1);lastvol=vol;
+            sel=initial_skin(bmp);lastvol=vol;
         }
         select_skin(sel);
         if(row==6&&!current)status=sel<0?"列表为空，按 Y 恢复":"图片格式不支持";
@@ -145,6 +145,7 @@ int main(int argc,char **argv){
                 continue;
             }
             swiWaitForVBlank();
+            videoSetMode(MODE_0_2D); // Stop scanning bank A before host handoff.
             memset(VRAM_A,0,sizeof screen);
             memset(lower,0,sizeof panel);
             swiWaitForVBlank();
